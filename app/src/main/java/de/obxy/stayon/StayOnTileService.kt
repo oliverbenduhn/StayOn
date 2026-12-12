@@ -26,6 +26,7 @@ class StayOnTileService : TileService() {
         if (StayOnService.endActiveSession()) return
 
         try {
+            // Taps before the service starts can queue up. Resolve each toggle when it is delivered.
             startForegroundService(StayOnService.toggleIntent(this))
         } catch (problem: IllegalStateException) {
             Log.w(TAG, "Unable to start StayOn from the tile", problem)

@@ -39,7 +39,7 @@ sequenceDiagram
 
 Der Kachelklick beendet eine aktive Sitzung direkt. Mehrere Klicks vor dem asynchronen Dienststart können mehrere `ACTION_TOGGLE`-Intents einreihen. Bei deren Verarbeitung entscheidet `onStartCommand` anhand von `startedAt`, ob die Sitzung startet oder endet. `clearSession()` entfernt Timer und Alarm, gibt den WakeLock frei, entfernt die Foreground-Benachrichtigung und leert den Sitzungszustand. Die Kachelaktualisierung folgt danach über den Handler, da bereits die Zustandsabfrage ein Sitzungsende auslösen kann.
 
-Der Dienst wechselt zuerst in den Vordergrund und übernimmt anschließend den `SCREEN_DIM_WAKE_LOCK`. Android 13 nutzt den Aufruf von `startForeground()` ohne expliziten Typ. Ab Android 14 verwendet StayOn `FOREGROUND_SERVICE_TYPE_SPECIAL_USE`. Bei einem abgelehnten Start läuft keine neue Sitzung. Die App hält den Bildschirm wach, ändert den systemweiten Bildschirm-Timeout nicht und weckt das Display nicht selbst. [Android-Dokumentation zum Dienststart](https://developer.android.com/develop/background-work/services/fgs/launch)
+Der Dienst wechselt zuerst in den Vordergrund und übernimmt anschließend den `SCREEN_DIM_WAKE_LOCK`. Das Manifest deklariert `WAKE_LOCK`, `FOREGROUND_SERVICE` und `FOREGROUND_SERVICE_SPECIAL_USE`. Android 13 nutzt den Aufruf von `startForeground()` ohne expliziten Typ. Ab Android 14 verwendet StayOn `FOREGROUND_SERVICE_TYPE_SPECIAL_USE`. Bei einem abgelehnten Start läuft keine neue Sitzung. Die App hält den Bildschirm wach, ändert den systemweiten Bildschirm-Timeout nicht und weckt das Display nicht selbst. [Android-Dokumentation zum Dienststart](https://developer.android.com/develop/background-work/services/fgs/launch)
 
 ## Android-Schnittstellen und Ereignisse
 

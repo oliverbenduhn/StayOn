@@ -129,6 +129,7 @@ class StayOnService : Service() {
             foreground = false
         }
         if (activeService === this) activeService = null
+        // isActive() can expire the session during a tile update. Refresh on the next loop turn.
         handler.post { StayOnTileService.refresh() }
     }
 

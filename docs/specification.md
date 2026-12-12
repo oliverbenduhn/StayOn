@@ -10,11 +10,9 @@ StayOn ist eine kleine native Kotlin-App für Android 13 (API 33) und neuer. Sie
 - Die laufende Benachrichtigung zeigt ein festes Augensymbol, soweit Android das Symbol einblendet. Die App verweist für die Sichtbarkeit auf die Android-Einstellungen. „Über Benachrichtigung deaktivieren“ steuert die Aktion „Deaktivieren“ unabhängig davon. Wegwischen oder fehlende Benachrichtigungsberechtigung lassen die Sitzung weiterlaufen. Die Kachel bleibt bedienbar.
 - Nach Erstinstallation ist StayOn inaktiv. Unbegrenzt, „Beim Sperren deaktivieren“ an und „Über Benachrichtigung deaktivieren“ an sind die Voreinstellungen. Einstellungswerte bleiben nach Neustart und Update erhalten. Nach Geräte- oder Prozessneustart ist die Sitzung aus.
 
-## Umsetzung
+## Technische Referenzen
 
-- `TileService` startet den Foreground Service direkt aus dem Kachelklick. Ab Android 14 verwendet der Dienst den Typ `specialUse`. Android 13 nutzt den kompatiblen Start ohne diesen Typ. Scheitert der Dienststart, bleibt die Kachel inaktiv. [Android-Dokumentation zum Dienststart](https://developer.android.com/develop/background-work/services/fgs/launch)
-- Der Dienst hält einen `SCREEN_DIM_WAKE_LOCK` nur während einer aktiven Sitzung und gibt ihn beim Ende frei. StayOn ändert den Android-Bildschirm-Timeout nicht und weckt das Display nicht selbst. Der Timer verwendet verstrichene Zeit einschließlich Ruhezustand. [Vorversuch auf dem Pixel 7 Pro](https://github.com/oliverbenduhn/StayOn/issues/5#issuecomment-7659246628)
-- Die App speichert Einstellungen dauerhaft, hält den Sitzungszustand im laufenden Dienst und startet nach einem System- oder Prozessneustart keine alte Sitzung neu. Die Benachrichtigungsberechtigung ist optional. Die App benötigt die Plattformberechtigungen für WakeLock und Foreground Service sowie für die optionale Benachrichtigung. [Android-Dokumentation zur Benachrichtigungsberechtigung](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
+Die [Architekturdokumentation](architecture.md) beschreibt den Dienststart, die Ereignisse und die Speicherung. Das Wachhalten per WakeLock wurde vor der Umsetzung auf dem Pixel 7 Pro erprobt. [Vorversuch auf dem Pixel 7 Pro](https://github.com/oliverbenduhn/StayOn/issues/5#issuecomment-7659246628)
 
 ## Abnahme der fertigen APK
 
@@ -23,10 +21,10 @@ Die Freigabe erfordert einen Durchlauf auf dem Pixel 7 Pro unter Android 17 und 
 | Prüffall | Erwartung |
 | --- | --- |
 | Erstinstallation und Update | Manuelle Installation der signierten APK. Ein signiertes Update wird über die bestehende Installation eingespielt und behält geänderte Einstellungen. Erstinstallation entspricht den Voreinstellungen. |
-| Kachel | Hinzufügen über Android. Start und Ende aus der Kachel bei geschlossener Einstellungs-App. Kachel zeigt den aktuellen Sitzungszustand. |
+| Kachel | Hinzufügen über Android. Start und Ende aus der Kachel bei geschlossener Einstellungs-App. Kachel zeigt den aktuellen Sitzungszustand. Auch zwei schnelle Tipps aus dem inaktiven Zustand ergeben Start und Ende. |
 | App-Wechsel | Bei aktivem Modus bleibt das Display in einer anderen App über deren normalen Bildschirm-Timeout hinaus an. Nach Beenden greift der ursprüngliche Timeout wieder. |
 | Power-Taste | Das Display geht in beiden Sperrmodi aus. Bei aktivierter Sperroption endet StayOn. Bei deaktivierter Sperroption ist die Sitzung nach dem Entsperren weiterhin aktiv, sofern ihre Dauer noch nicht abgelaufen ist. |
-| Timer | Alle fünf Werte sind verfügbar. Ablauf, Verlängerung, Verkürzung mit Restzeit, Verkürzung unter die bereits verstrichene Zeit und Wechsel zu und von Unbegrenzt folgen der ursprünglichen Aktivierungszeit. Zeit während des Sperrens zählt mit. |
+| Timer | Alle fünf Werte sind verfügbar. Ablauf, Verlängerung, Verkürzung mit Restzeit, Verkürzung unter die bereits verstrichene Zeit und Wechsel zu und von Unbegrenzt folgen der ursprünglichen Aktivierungszeit. Zeit während des Sperrens zählt mit. Beim Aufwecken oder Abfragen der Kachel wird eine bereits abgelaufene Sitzung beendet, falls Android den Alarm verzögert hat. |
 | Benachrichtigung | Bei erlaubter Anzeige verwendet die Benachrichtigung ein Auge. „Deaktivieren“ beendet die Sitzung, sobald die Aktion eingeschaltet und sichtbar ist. Die Einstellung entfernt oder ergänzt die Aktion. |
 | Fehlende Benachrichtigung | Bei verweigerter Berechtigung und nach Wegwischen, soweit Android dies zulässt, läuft die Sitzung weiter und lässt sich über die Kachel beenden. |
 | Neustart | Aktive Sitzung vor Neustart und inaktive Kachel danach. Geänderte Einstellungen bleiben erhalten. |
@@ -34,4 +32,4 @@ Die Freigabe erfordert einen Durchlauf auf dem Pixel 7 Pro unter Android 17 und 
 
 ## Übergabe
 
-Die signierte Release-APK wird als Download in den GitHub Releases des privaten StayOn-Repositories bereitgestellt. Folgereleases behalten dieselbe Application ID und denselben Signaturschlüssel und verwenden einen höheren `versionCode`. Der private Schlüssel bleibt außerhalb des Repositorys. [Android-Dokumentation zu App-Updates](https://developer.android.com/google/play/app-updates)
+Die signierte Release-APK wird über die privaten GitHub Releases bereitgestellt. Build, Signierung und Veröffentlichung sind im [Release-Ablauf](operations.md#release-erstellen) beschrieben.
