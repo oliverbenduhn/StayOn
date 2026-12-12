@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">StayOn</string>
+    <string name="tile_label">Bildschirm an</string>
+    <string name="tile_active">Aktiv</string>
+    <string name="tile_inactive">Aus</string>
+    <string name="add_tile">Kachel hinzufügen</string>
+    <string name="tile_instructions">Starte und beende StayOn über die Kachel „Bildschirm an“ in den Schnelleinstellungen.</string>
+    <string name="tile_added">Die Kachel ist in den Schnelleinstellungen verfügbar.</string>
+    <string name="tile_add_error">Füge „Bildschirm an“ beim Bearbeiten der Schnelleinstellungen hinzu.</string>
+    <string name="duration">Maximale Einschaltdauer</string>
+    <string name="duration_unlimited">Unbegrenzt</string>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
+    <string name="duration_hours">2 Stunden</string>
+    <string name="stop_on_screen_off">Beim Sperren deaktivieren</string>
+    <string name="notification_action">Über Benachrichtigung deaktivieren</string>
+    <string name="notification_permission">Benachrichtigungen erlauben</string>
+    <string name="notification_settings">Android-Benachrichtigungseinstellungen</string>
+    <string name="notification_visibility">Android regelt, ob das Augensymbol in der Statusleiste erscheint.</string>
+    <string name="notification_channel">StayOn-Sitzung</string>
+    <string name="notification_title">Bildschirm bleibt eingeschaltet</string>
+    <string name="deactivate">Deaktivieren</string>
+</resources>

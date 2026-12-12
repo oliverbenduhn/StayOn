@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.StayOn" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">#9AD5BC</item>
+        <item name="android:windowBackground">#151D1A</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
