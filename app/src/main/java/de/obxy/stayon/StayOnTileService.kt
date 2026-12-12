@@ -26,7 +26,7 @@ class StayOnTileService : TileService() {
         if (StayOnService.endActiveSession()) return
 
         try {
-            startForegroundService(StayOnService.startIntent(this))
+            startForegroundService(StayOnService.toggleIntent(this))
         } catch (problem: IllegalStateException) {
             Log.w(TAG, "Unable to start StayOn from the tile", problem)
             updateTile()

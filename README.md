@@ -8,7 +8,7 @@ StayOn hält den Bildschirm auf Android 13 und neuer über App-Wechsel hinweg ei
 2. StayOn öffnen und **Kachel hinzufügen** wählen. Die Kachel **Bildschirm an** lässt sich auch direkt beim Bearbeiten der Schnelleinstellungen hinzufügen.
 3. Über die Kachel eine StayOn-Sitzung starten oder beenden. Die Power-Taste kann das Display jederzeit ausschalten.
 
-In StayOn lassen sich die maximale Einschaltdauer, das Sitzungsende beim Sperren und der zusätzliche Ausschalter in der Benachrichtigung einstellen. Wenn Android Benachrichtigungen für StayOn erlaubt, zeigt die laufende Benachrichtigung das Augensymbol nach Maßgabe der Android-Einstellungen. Nach einem Neustart ist die Sitzung aus.
+In StayOn lassen sich die maximale Einschaltdauer, das Sitzungsende beim Sperren und der zusätzliche Ausschalter in der Benachrichtigung einstellen. Wenn Android Benachrichtigungen für StayOn erlaubt, zeigt die laufende Benachrichtigung das Augensymbol nach Maßgabe der Android-Einstellungen. Nach einem Neustart ist die Sitzung aus. Die Dauer zählt auch im Ruhezustand. Android kann die Freigabe des WakeLocks im tiefen Ruhezustand verzögern. Beim Aufwecken oder Abfragen der Kachel wird eine abgelaufene Sitzung sofort beendet.
 
 ## Bauen und prüfen
 

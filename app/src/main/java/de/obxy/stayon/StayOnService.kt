@@ -65,7 +65,9 @@ class StayOnService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> endSession()
-            ACTION_START -> startSession()
+            ACTION_TOGGLE -> {
+                if (startedAt == null) startSession() else endSession()
+            }
             else -> stopSelf()
         }
         return START_NOT_STICKY
@@ -127,7 +129,7 @@ class StayOnService : Service() {
             foreground = false
         }
         if (activeService === this) activeService = null
-        StayOnTileService.refresh()
+        handler.post { StayOnTileService.refresh() }
     }
 
     override fun onDestroy() {
@@ -205,20 +207,26 @@ class StayOnService : Service() {
         private const val TAG = "StayOnService"
         private const val CHANNEL_ID = "session"
         private const val NOTIFICATION_ID = 1
-        private const val ACTION_START = "de.obxy.stayon.START"
+        private const val ACTION_TOGGLE = "de.obxy.stayon.TOGGLE"
         private const val ACTION_STOP = "de.obxy.stayon.STOP"
         private const val ACTION_EXPIRY = "de.obxy.stayon.EXPIRY"
 
         // Activity, tile and service use the app process and Android's main thread.
         private var activeService: StayOnService? = null
 
-        internal fun startIntent(context: Context): Intent =
-            Intent(context, StayOnService::class.java).setAction(ACTION_START)
+        internal fun toggleIntent(context: Context): Intent =
+            Intent(context, StayOnService::class.java).setAction(ACTION_TOGGLE)
 
-        internal fun isActive(): Boolean = activeService != null
+        internal fun isActive(): Boolean {
+            val service = activeService ?: return false
+            service.checkExpiry()
+            return activeService === service
+        }
 
         internal fun endActiveSession(): Boolean {
             val service = activeService ?: return false
+            service.checkExpiry()
+            if (activeService !== service) return false
             service.endSession()
             return true
         }
