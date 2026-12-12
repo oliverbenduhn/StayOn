@@ -1,24 +1,40 @@
 # StayOn
 
-StayOn hält den Bildschirm auf Android 13 und neuer über App-Wechsel hinweg eingeschaltet. Die App arbeitet offline.
+StayOn hält den Bildschirm auf Android 13 und neuer über App-Wechsel hinweg eingeschaltet. Die native Kotlin-App arbeitet offline. Die Kachel **Bildschirm an** in den Schnelleinstellungen startet und beendet eine StayOn-Sitzung.
 
-## Bedienung
+## Lokal bauen und starten
 
-1. Die signierte APK aus den [privaten GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) herunterladen und installieren.
-2. StayOn öffnen und **Kachel hinzufügen** wählen. Die Kachel **Bildschirm an** lässt sich auch direkt beim Bearbeiten der Schnelleinstellungen hinzufügen.
-3. Über die Kachel eine StayOn-Sitzung starten oder beenden. Die Power-Taste kann das Display jederzeit ausschalten.
+Vorausgesetzt sind JDK 17 und ein Android SDK mit **Android SDK Platform 36**, **Android SDK Build-Tools 36.0.0** und **Android SDK Platform-Tools**. Installiere diese Pakete über den SDK Manager in Android Studio oder mit `sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"`. Der Gradle Wrapper lädt Gradle und die Build-Abhängigkeiten bei Bedarf.
 
-In StayOn lassen sich die maximale Einschaltdauer, das Sitzungsende beim Sperren und der zusätzliche Ausschalter in der Benachrichtigung einstellen. Wenn Android Benachrichtigungen für StayOn erlaubt, zeigt die laufende Benachrichtigung das Augensymbol nach Maßgabe der Android-Einstellungen. Nach einem Neustart ist die Sitzung aus. Die Dauer zählt auch im Ruhezustand. Android kann die Freigabe des WakeLocks im tiefen Ruhezustand verzögern. Beim Aufwecken oder Abfragen der Kachel wird eine abgelaufene Sitzung sofort beendet.
-
-## Bauen und prüfen
-
-Voraussetzungen sind JDK 17 und ein Android SDK mit Plattform 36 und Build Tools 36.0.0. Die Umgebung findet das SDK über `ANDROID_HOME` oder die Android-Studio-Konfiguration.
+Führe die folgenden Befehle im **Repository-Stamm** aus. Setze `ANDROID_HOME` auf den tatsächlichen SDK-Pfad. Für `adb` muss ein Android-Emulator ab API 33 laufen oder ein Gerät mit aktiviertem und autorisiertem USB- oder WLAN-Debugging verbunden sein.
 
 ```sh
-./gradlew :app:assembleDebug :app:lintRelease
+export ANDROID_HOME="/pfad/zum/Android/Sdk"
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+
+./gradlew :app:assembleDebug
+adb devices
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -W -n de.obxy.stayon/.SettingsActivity
+```
+
+Der Start meldet `Status: ok` und auf dem Gerät erscheint die StayOn-Einstellungsseite. Sind mehrere Ziele verbunden, wähle für Installation und Start mit `adb -s <Seriennummer>` das gewünschte Ziel aus. Unter Windows steht `gradlew.bat` als Wrapper bereit. Bei einem Konflikt mit einer installierten Release-APK verwende ein separates Testgerät oder einen Emulator. [Signaturen und Installationsfehler](docs/operations.md#installation-und-fehlerdiagnose)
+
+Wähle in StayOn **Kachel hinzufügen** oder füge **Bildschirm an** beim Bearbeiten der Schnelleinstellungen hinzu. Beim Antippen wechselt die Kachel von **Aus** auf **Aktiv**. Ein weiterer Tipp beendet die Sitzung. Die maximale Einschaltdauer, das Sitzungsende beim Sperren und die Aktion **Deaktivieren** sind auf der Einstellungsseite konfigurierbar.
+
+## Prüfen
+
+Führe im Repository-Stamm Android Lint und die Prüfung der zuvor gebauten Debug-APK aus.
+
+```sh
+./gradlew :app:lintRelease
 scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`./gradlew :app:assembleRelease` baut die unsignierte Release-APK. Folgeversionen verwenden dieselbe Application ID, denselben Release-Schlüssel und einen höheren Versionscode. Die Gradle-Eigenschaften `stayOnVersionCode` und `stayOnVersionName` setzen die Version bei Bedarf für einen einzelnen Build.
+Das Skript prüft Signatur, Mindest-API und das Fehlen der Internetberechtigung. Der Quellbaum enthält keine automatisierten Unit- oder Instrumentierungstests. Für das Verhalten auf dem Gerät gilt die [Abnahmematrix](docs/specification.md#abnahme-der-fertigen-apk).
 
-Die [Spezifikation](docs/specification.md) enthält die Abnahme für Android 13 und das Pixel 7 Pro unter Android 17.
+## Ausliefern
+
+`./gradlew :app:assembleRelease` erzeugt eine unsignierte Release-APK. Die signierte APK wird über die [privaten GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) zur manuellen Installation verteilt. Für Folgeversionen gelten dieselbe Application ID, derselbe Release-Schlüssel und ein höherer `versionCode`. [Release-Ablauf](docs/operations.md#release-erstellen)
+
+[Projektdokumentation](docs/README.md) · [Einstieg für KI-Agenten](AGENTS.md)

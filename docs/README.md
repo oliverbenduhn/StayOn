@@ -1,0 +1,10 @@
+# StayOn-Dokumentation
+
+| Seite | Inhalt |
+| --- | --- |
+| [Quickstart](../README.md) | SDK einrichten, Debug-APK bauen, App starten und lokal prüfen |
+| [Spezifikation und Abnahme](specification.md) | Bedienung, Sollverhalten und Prüffälle für Android 13 und Pixel 7 Pro unter Android 17 |
+| [Architektur und Datenmodell](architecture.md) | Android-Einstiegspunkte, Sitzungsablauf, Ereignisse und Einstellungen |
+| [Betrieb und Releases](operations.md) | Build-Konfiguration, Signierung, Installation, Diagnose und Wiederherstellung |
+| [Glossar](../GLOSSARY.md) | StayOn-Sitzung und maximale Einschaltdauer |
+| [AGENTS.md](../AGENTS.md) | Änderungs- und Prüfpfade für KI-Agenten |
