@@ -2,8 +2,129 @@
     <style name="Theme.StayOn" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:colorAccent">#216F56</item>
-        <item name="android:windowBackground">#FAFBF8</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:fontFamily">@font/source_sans_3</item>
+    </style>
+
+    <style name="Sheet" parent="SheetBase" />
+
+    <style name="SheetBase" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">top|center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingHorizontal">@dimen/sheet_gutter</item>
+        <item name="android:paddingTop">24dp</item>
+        <item name="android:paddingBottom">40dp</item>
+    </style>
+
+    <style name="Spread" parent="SpreadBase">
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="SpreadBase" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingVertical">20dp</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+
+    <style name="MarginColumn" parent="SheetColumn">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_marginBottom">16dp</item>
+    </style>
+
+    <style name="MainColumn" parent="SheetColumn">
+        <item name="android:layout_width">match_parent</item>
+    </style>
+
+    <style name="SheetColumn" parent="">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="SheetText" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:lineHeight">24sp</item>
+        <item name="android:fontFamily">@font/source_sans_3</item>
+        <item name="android:fontVariationSettings">\'wght\' 400</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="SheetText.Masthead">
+        <item name="android:fontFamily">@font/newsreader</item>
+        <item name="android:fontVariationSettings">\'wght\' 500, \'opsz\' 54</item>
+        <item name="android:textSize">54sp</item>
+        <item name="android:lineHeight">58sp</item>
+        <item name="android:letterSpacing">-0.025</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <style name="SheetText.Heading">
+        <item name="android:fontFamily">@font/newsreader</item>
+        <item name="android:fontVariationSettings">\'wght\' 500, \'opsz\' 32</item>
+        <item name="android:textSize">32sp</item>
+        <item name="android:lineHeight">36sp</item>
+        <item name="android:letterSpacing">-0.015</item>
+        <item name="android:hyphenationFrequency">normal</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <style name="SheetText.MarginHeading" parent="SheetText.Heading" />
+
+    <style name="SheetText.Note">
+        <item name="android:textColor">@color/secondary_ink</item>
+    </style>
+
+    <style name="SheetText.Data">
+        <item name="android:fontFamily">@font/ibm_plex_mono</item>
+        <item name="android:fontVariationSettings">@null</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:lineHeight">24sp</item>
+    </style>
+
+    <style name="SheetText.Action">
+        <item name="android:background">@drawable/sheet_touch</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingHorizontal">0dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textColor">@color/sheet_action</item>
+        <item name="android:fontVariationSettings">\'wght\' 600</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="SheetText.Duration" parent="SheetText.Data">
+        <item name="android:background">@drawable/duration_touch</item>
+        <item name="android:buttonTint">@color/duration_mark</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:gravity">end|center_vertical</item>
+        <item name="android:breakStrategy">simple</item>
+    </style>
+
+    <style name="SheetText.Toggle">
+        <item name="android:background">@drawable/sheet_touch</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:switchPadding">16dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:fontVariationSettings">\'wght\' 600</item>
+    </style>
+
+    <style name="SheetRule" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">@color/rule</item>
+        <item name="android:importantForAccessibility">no</item>
     </style>
 </resources>

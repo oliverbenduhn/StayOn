@@ -24,14 +24,14 @@ Wähle in StayOn **Kachel hinzufügen** oder füge **Bildschirm an** beim Bearbe
 
 ## Prüfen
 
-Führe im Repository-Stamm Android Lint und die Prüfung der zuvor gebauten Debug-APK aus.
+Führe im Repository-Stamm die JVM-Tests, Android Lint und die APK-Prüfung aus.
 
 ```sh
-./gradlew :app:lintRelease
+./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintRelease
 scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Das Skript prüft Signatur, Mindest-API und das Fehlen der Internetberechtigung. Der Quellbaum enthält keine automatisierten Unit- oder Instrumentierungstests. Für das Verhalten auf dem Gerät gilt die [Abnahmematrix](docs/specification.md#abnahme-der-fertigen-apk).
+Das Skript prüft Signatur, Mindest-API und das Fehlen der Internetberechtigung. Die [Teststrategie](docs/testing.md) beschreibt die automatisierten Android-Tests und die ergänzende [Geräteabnahme](docs/specification.md#abnahme-der-fertigen-apk).
 
 ## Ausliefern
 

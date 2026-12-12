@@ -44,7 +44,10 @@ class StayOnService : Service() {
     private val preferenceChanges = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (startedAt != null) {
             when (key) {
-                StayOnSettings.KEY_DURATION -> scheduleExpiry()
+                StayOnSettings.KEY_DURATION -> {
+                    scheduleExpiry()
+                    if (startedAt != null) handler.post { notifySessionListeners() }
+                }
                 StayOnSettings.KEY_NOTIFICATION_ACTION -> updateNotification()
                 StayOnSettings.KEY_STOP_ON_SCREEN_OFF ->
                     if (settings.stopOnScreenOff && !power.isInteractive) endSession()
@@ -112,6 +115,7 @@ class StayOnService : Service() {
         }
         scheduleExpiry()
         StayOnTileService.refresh()
+        if (startedAt != null) handler.post { notifySessionListeners() }
     }
 
     private fun endSession() {
@@ -128,9 +132,13 @@ class StayOnService : Service() {
             stopForeground(STOP_FOREGROUND_REMOVE)
             foreground = false
         }
-        if (activeService === this) activeService = null
+        val wasActive = activeService === this
+        if (wasActive) activeService = null
         // isActive() can expire the session during a tile update. Refresh on the next loop turn.
-        handler.post { StayOnTileService.refresh() }
+        handler.post {
+            StayOnTileService.refresh()
+            if (wasActive) notifySessionListeners()
+        }
     }
 
     override fun onDestroy() {
@@ -142,8 +150,7 @@ class StayOnService : Service() {
 
     private fun expiryAt(): Long? {
         val start = startedAt ?: return null
-        val minutes = settings.durationMinutes
-        return if (minutes > 0) start + minutes * 60_000L else null
+        return sessionDeadline(start, settings.durationMinutes)
     }
 
     private fun checkExpiry() {
@@ -204,6 +211,10 @@ class StayOnService : Service() {
         }
     }
 
+    private fun notifySessionListeners() {
+        sessionListeners.toList().forEach { listener -> listener() }
+    }
+
     companion object {
         private const val TAG = "StayOnService"
         private const val CHANNEL_ID = "session"
@@ -214,6 +225,17 @@ class StayOnService : Service() {
 
         // Activity, tile and service use the app process and Android's main thread.
         private var activeService: StayOnService? = null
+        private val sessionListeners = mutableSetOf<() -> Unit>()
+
+        internal data class Session(val deadline: Long?)
+
+        internal fun addSessionListener(listener: () -> Unit) {
+            sessionListeners.add(listener)
+        }
+
+        internal fun removeSessionListener(listener: () -> Unit) {
+            sessionListeners.remove(listener)
+        }
 
         internal fun toggleIntent(context: Context): Intent =
             Intent(context, StayOnService::class.java).setAction(ACTION_TOGGLE)
@@ -223,6 +245,9 @@ class StayOnService : Service() {
             service.checkExpiry()
             return activeService === service
         }
+
+        internal fun currentSession(): Session? =
+            if (isActive()) Session(activeService?.expiryAt()) else null
 
         internal fun endActiveSession(): Boolean {
             val service = activeService ?: return false

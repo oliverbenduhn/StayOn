@@ -1,0 +1,5 @@
+<resources>
+    <style name="Sheet" parent="SheetBase">
+        <item name="android:layout_width">800dp</item>
+    </style>
+</resources>

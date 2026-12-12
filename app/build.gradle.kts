@@ -16,12 +16,25 @@ android {
         applicationId = "de.obxy.stayon"
         minSdk = 33
         targetSdk = 36
-        versionCode = providers.gradleProperty("stayOnVersionCode").map(String::toInt).getOrElse(2)
-        versionName = providers.gradleProperty("stayOnVersionName").getOrElse("1.0.0")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = providers.gradleProperty("stayOnVersionCode").map(String::toInt).getOrElse(3)
+        versionName = providers.gradleProperty("stayOnVersionName").getOrElse("1.1.0")
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.17")
+    androidTestImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

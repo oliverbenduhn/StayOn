@@ -1,0 +1,268 @@
+package de.obxy.stayon
+
+import android.app.AlarmManager
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.Service
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Looper
+import android.os.PowerManager
+import android.service.quicksettings.Tile
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowPowerManager
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+@LooperMode(LooperMode.Mode.PAUSED)
+class StayOnServiceTest {
+    private val app: Application get() = RuntimeEnvironment.getApplication()
+    private val mainLooper get() = shadowOf(Looper.getMainLooper())
+    private val alarms get() = shadowOf(app.getSystemService(AlarmManager::class.java))
+    private val notifications get() = app.getSystemService(NotificationManager::class.java)
+    private lateinit var settings: StayOnSettings
+    private lateinit var serviceController: ServiceController<StayOnService>
+    private lateinit var tile: StayOnTileService
+    private val service get() = serviceController.get()
+
+    @Before
+    fun setUp() {
+        settings = StayOnSettings(app)
+        serviceController = Robolectric.buildService(StayOnService::class.java).create()
+        tile = Robolectric.buildService(StayOnTileService::class.java).create().get()
+        tile.onStartListening()
+    }
+
+    @After
+    fun tearDown() {
+        tile.onStopListening()
+        serviceController.destroy()
+        mainLooper.idle()
+    }
+
+    @Test
+    fun twoTileTapsQueuedBeforeDeliveryStartAndThenEndTheSession() {
+        settings.durationMinutes = 15
+        tile.onClick()
+        tile.onClick()
+
+        val firstTap = requireNotNull(shadowOf(app).nextStartedService)
+        val secondTap = requireNotNull(shadowOf(app).nextStartedService)
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(firstTap, 0, 1))
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+        val wakeLock = requireNotNull(ShadowPowerManager.getLatestWakeLock())
+        assertTrue(wakeLock.isHeld)
+        assertNotNull(alarms.peekNextScheduledAlarm())
+        assertNotNull(currentNotification())
+
+        service.onStartCommand(secondTap, 0, 2)
+        mainLooper.idle()
+
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertFalse(wakeLock.isHeld)
+        assertNull(alarms.peekNextScheduledAlarm())
+        assertNull(currentNotification())
+    }
+
+    @Test
+    fun stateQueryAtDeadlineEndsSessionBeforeDeferredAlarmAndRefreshesTileAsynchronously() {
+        settings.durationMinutes = 15
+        startSession()
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(15).minusMillis(1))
+
+        assertTrue(StayOnService.isActive())
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(1))
+
+        assertFalse(StayOnService.isActive())
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+        mainLooper.idle()
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertNull(alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun reopeningQuickSettingsAfterDeadlineDisplaysAnInactiveTile() {
+        settings.durationMinutes = 15
+        startSession()
+        tile.onStopListening()
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(16))
+
+        tile.onStartListening()
+
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertNull(currentNotification())
+    }
+
+    @Test
+    fun shorteningTheDurationCountsFromTheOriginalStart() {
+        settings.durationMinutes = 30
+        startSession()
+        mainLooper.idleFor(Duration.ofMinutes(10))
+
+        settings.durationMinutes = 15
+        mainLooper.idleFor(Duration.ofMinutes(5).minusMillis(1))
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+
+        mainLooper.idleFor(Duration.ofMillis(1))
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+    }
+
+    @Test
+    fun shorteningToAnAlreadyReachedDeadlineStopsTheSessionImmediately() {
+        settings.durationMinutes = 30
+        startSession()
+        mainLooper.idleFor(Duration.ofMinutes(15))
+
+        settings.durationMinutes = 15
+
+        assertNull(currentNotification())
+        assertNull(alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun extendingTheDurationReplacesThePreviousDeadline() {
+        settings.durationMinutes = 15
+        startSession()
+        mainLooper.idleFor(Duration.ofMinutes(10))
+
+        settings.durationMinutes = 30
+        mainLooper.idleFor(Duration.ofMinutes(5))
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+
+        mainLooper.idleFor(Duration.ofMinutes(15))
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+    }
+
+    @Test
+    fun switchingToUnlimitedCancelsExpiryAndRestoringALimitUsesTheOriginalStart() {
+        settings.durationMinutes = 15
+        startSession()
+        mainLooper.idleFor(Duration.ofMinutes(10))
+
+        settings.durationMinutes = 0
+        assertNull(alarms.peekNextScheduledAlarm())
+        mainLooper.idleFor(Duration.ofMinutes(10))
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+
+        settings.durationMinutes = 15
+        assertNull(currentNotification())
+    }
+
+    @Test
+    fun screenOffEndsTheSessionWhenStopOnScreenOffIsEnabled() {
+        startSession()
+
+        changeScreenState(interactive = false)
+
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertNull(currentNotification())
+    }
+
+    @Test
+    fun screenOffKeepsTheSessionWhenStopOnScreenOffIsDisabled() {
+        settings.stopOnScreenOff = false
+        startSession()
+
+        changeScreenState(interactive = false)
+        changeScreenState(interactive = true)
+
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+    }
+
+    @Test
+    fun screenOnEndsAnExpiredSessionWhenTheAlarmWasDeferred() {
+        settings.durationMinutes = 15
+        settings.stopOnScreenOff = false
+        startSession()
+        changeScreenState(interactive = false)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(15))
+
+        changeScreenState(interactive = true)
+
+        // Reading the tile itself must suffice here; isActive() would also process expiry.
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertNull(currentNotification())
+    }
+
+    @Test
+    fun notificationActionCanBeHiddenAndRestoredAndItsIntentStopsTheSession() {
+        startSession()
+        assertEquals(R.drawable.ic_eye, requireNotNull(currentNotification()).smallIcon.resId)
+
+        settings.notificationAction = false
+        assertTrue(currentNotification()?.actions.isNullOrEmpty())
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+
+        settings.notificationAction = true
+        val stop = requireNotNull(currentNotification()).actions.single()
+        assertEquals("Deaktivieren", stop.title.toString())
+        stop.actionIntent.send()
+        val stopIntent = requireNotNull(shadowOf(app).nextStartedService)
+        service.onStartCommand(stopIntent, 0, 2)
+        mainLooper.idle()
+
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertNull(currentNotification())
+    }
+
+    @Test
+    @Config(sdk = [33, 34])
+    @Suppress("DEPRECATION") // Android 13 reports NONE for the overload without a type.
+    fun foregroundServiceUsesTheStartModeForTheAndroidVersion() {
+        startSession()
+
+        val expectedType = if (Build.VERSION.SDK_INT == 33) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE
+        } else {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        }
+        assertEquals(expectedType, service.foregroundServiceType)
+        assertTrue(requireNotNull(ShadowPowerManager.getLatestWakeLock()).isHeld)
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+    }
+
+    @Test
+    fun rejectedForegroundStartLeavesNoActiveSessionOrWakeLock() {
+        shadowOf(service).setThrowInStartForeground(SecurityException("Foreground start rejected"))
+
+        startSession()
+
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertNull(ShadowPowerManager.getLatestWakeLock())
+        assertNull(currentNotification())
+    }
+
+    private fun startSession() {
+        tile.onClick()
+        val intent = requireNotNull(shadowOf(app).nextStartedService)
+        service.onStartCommand(intent, 0, 1)
+    }
+
+    private fun currentNotification(): Notification? =
+        notifications.activeNotifications.singleOrNull()?.notification
+
+    private fun changeScreenState(interactive: Boolean) {
+        shadowOf(app.getSystemService(PowerManager::class.java)).turnScreenOn(interactive)
+        mainLooper.idle()
+    }
+}

@@ -6,7 +6,7 @@ StayOn besteht aus dem Android-Anwendungsmodul `:app`. Android verbindet die Kom
 
 | Komponente | Verantwortung |
 | --- | --- |
-| [`SettingsActivity`](../app/src/main/java/de/obxy/stayon/SettingsActivity.kt) | Zeigt die Einstellungen, schreibt Benutzerauswahl über `StayOnSettings`, fordert bei Bedarf die Benachrichtigungsberechtigung an und öffnet den Systemdialog zum Hinzufügen der Kachel. |
+| [`SettingsActivity`](../app/src/main/java/de/obxy/stayon/SettingsActivity.kt) | Zeigt den vom Dienst gelesenen Sitzungszustand und die Einstellungen, schreibt Benutzerauswahl über `StayOnSettings`, fordert bei Bedarf die Benachrichtigungsberechtigung an und öffnet den Systemdialog zum Hinzufügen der Kachel. |
 | [`StayOnSettings`](../app/src/main/java/de/obxy/stayon/StayOnSettings.kt) | Kapselt die lokalen Preferences und liefert die Daueroptionen für die Einstellungsseite. |
 | [`StayOnTileService`](../app/src/main/java/de/obxy/stayon/StayOnTileService.kt) | Übergibt Klicks an den Sitzungsdienst und liest dessen Zustand beim Öffnen der Schnelleinstellungen. |
 | [`StayOnService`](../app/src/main/java/de/obxy/stayon/StayOnService.kt) | Verwaltet Sitzungsbeginn, WakeLock, Benachrichtigung, Zeitgrenze und Aufräumen. Reagiert auf Android-Ereignisse und Einstellungsänderungen. |
@@ -66,9 +66,12 @@ Die Benachrichtigung nutzt den Kanal `session`. Ein Tipp auf ihren Inhalt öffne
 | `durationMinutes` | `duration_minutes` | `Int` | `0` | Die Oberfläche schreibt `0`, `15`, `30`, `60` oder `120`. `0` steht für **Unbegrenzt**. |
 | `stopOnScreenOff` | `stop_on_screen_off` | `Boolean` | `true` | Beendet die Sitzung beim Ausschalten des Displays. |
 | `notificationAction` | `notification_action` | `Boolean` | `true` | Steuert die Aktion **Deaktivieren**, unabhängig von der Android-Benachrichtigungsberechtigung. |
+| `tileAdditionConfirmed` | `tile_addition_confirmed` | `Boolean` | `false` | Merkt sich eine frühere Android-Bestätigung und stuft den Einrichtungslink visuell zurück. |
 
 Die Integrität der auswählbaren Dauer ergibt sich aus `durationChoices` in der Oberfläche. Der Preference-Setter validiert den Wert nicht separat. `expiryAt()` setzt für jeden positiven gespeicherten Wert eine Zeitgrenze. Es gibt keine Datenbank, Beziehungen zwischen Datensätzen oder Schemamigrationen. App-Updates übernehmen die vorhandenen Werte über dieselben Schlüssel und Typen.
 
 `startedAt` ist der flüchtige Sitzungsbeginn in Millisekunden nach `SystemClock.elapsedRealtime()`. Bei positiver Dauer berechnet der Dienst den Ablauf als `startedAt + durationMinutes * 60_000L`. Wählt man nach zehn Minuten einer 30-Minuten-Sitzung eine Dauer von 15 Minuten, bleiben fünf Minuten. Der Wechsel zu **Unbegrenzt** entfernt die Zeitgrenze. Eine bereits erreichte neue Grenze beendet die Sitzung sofort.
+
+Die sichtbare Activity liest den Sitzungszustand und die Zeitgrenze vom Dienst. Sie aktualisiert die angezeigte Restzeit an Minutengrenzen. Der Dienst meldet Start, Ende und Änderungen der Zeitgrenze asynchron an die Activity.
 
 `scheduleExpiry()` ersetzt vorhandene Fristen durch einen Handler-Callback und einen Alarm mit `AlarmManager.ELAPSED_REALTIME_WAKEUP`. Die verstrichene Zeit schließt tiefen Ruhezustand ein. Android kann die tatsächliche Ausführung verzögern. Bildschirmereignisse und die nächste Kachelabfrage gleichen die Sitzung deshalb mit der Zeitgrenze ab. Durch `START_NOT_STICKY` und den flüchtigen Sitzungszustand bleibt StayOn nach einem Geräte- oder Prozessneustart aus.

@@ -8,18 +8,17 @@ StayOn verwendet den [Gradle Wrapper](../gradle/wrapper/gradle-wrapper.propertie
 | --- | --- |
 | `ANDROID_HOME` | SDK-Pfad für lokale Builds und die APK-Prüfung. Das Skript akzeptiert auch `ANDROID_SDK_ROOT` als Fallback. |
 | `sdk.dir` in `local.properties` | Alternativer SDK-Pfad für Gradle, den Android Studio beim Öffnen des Projekts einrichten kann. Die Datei ist lokal und wird vom APK-Prüfskript nicht gelesen. |
-| `stayOnVersionCode` | Optionale Gradle-Eigenschaft für den positiven Versionscode. Standard im Checkout ist `2`. |
-| `stayOnVersionName` | Optionale Gradle-Eigenschaft für die sichtbare Version. Standard im Checkout ist `1.0.0`. |
+| `stayOnVersionCode` | Optionale Gradle-Eigenschaft für den positiven Versionscode. Standard im Checkout ist `3`. |
+| `stayOnVersionName` | Optionale Gradle-Eigenschaft für die sichtbare Version. Standard im Checkout ist `1.1.0`. |
 
 Build, Lint, APK-Prüfung und Signierung werden lokal angestoßen. Im Checkout ist keine CI- oder Publishing-Pipeline konfiguriert. Auf dem Gerät läuft StayOn offline und benötigt keine Zugangsdaten zur Laufzeit.
 
 ## Release erstellen
 
-Führe die Befehle im **Repository-Stamm** mit eingerichtetem `ANDROID_HOME` aus. Wähle einen höheren `versionCode` als im letzten veröffentlichten APK und den passenden `versionName`. `3` und `1.0.1` sind Beispielwerte.
+Führe die Befehle im **Repository-Stamm** mit eingerichtetem `ANDROID_HOME` aus. Erhöhe für einen neuen Release den Standard-`versionCode` in Gradle gegenüber der zuletzt veröffentlichten APK und setze den passenden `versionName`.
 
 ```sh
-./gradlew :app:lintRelease :app:assembleRelease \
-  -PstayOnVersionCode=3 -PstayOnVersionName=1.0.1
+./gradlew :app:lintRelease :app:assembleRelease
 ```
 
 Der Build erzeugt `app/build/outputs/apk/release/app-release-unsigned.apk`. Prüfe vor dem Signieren das Alignment. Falls die Prüfung fehlschlägt, rufe dasselbe `zipalign` aus den Build-Tools mit `-f 4`, dem unsignierten APK-Pfad und einem neuen Ausgabepfad auf. Verwende dann die ausgerichtete APK als Eingabe für die Signierung. [Android-Dokumentation zu zipalign](https://developer.android.com/tools/zipalign)
@@ -32,10 +31,10 @@ STAYON_RELEASE_DIR="app/build/outputs/apk/release"
 "$STAYON_BUILD_TOOLS/apksigner" sign \
   --ks "/sicherer/pfad/stayon-release.jks" \
   --ks-key-alias "release-alias" \
-  --out "$STAYON_RELEASE_DIR/StayOn-1.0.1.apk" \
+  --out "$STAYON_RELEASE_DIR/StayOn-1.1.0.apk" \
   "$STAYON_RELEASE_DIR/app-release-unsigned.apk"
-scripts/check-apk.sh "$STAYON_RELEASE_DIR/StayOn-1.0.1.apk"
-"$STAYON_BUILD_TOOLS/apksigner" verify --print-certs "$STAYON_RELEASE_DIR/StayOn-1.0.1.apk"
+scripts/check-apk.sh "$STAYON_RELEASE_DIR/StayOn-1.1.0.apk"
+"$STAYON_BUILD_TOOLS/apksigner" verify --print-certs "$STAYON_RELEASE_DIR/StayOn-1.1.0.apk"
 ```
 
 Ersetze Keystore-Pfad und Alias durch die Werte des bestehenden Release-Schlüssels und gib das Passwort bei der Abfrage ein. Der private Schlüssel und seine Zugangsdaten gehören außerhalb des Repositorys. Prüfe den ausgegebenen SHA-256-Zertifikatfingerabdruck gegen die bisherige Release-APK. Das Skript prüft Signatur und Manifestmerkmale, der Zertifikatsvergleich prüft die Update-Kompatibilität. [Android-Dokumentation zu apksigner](https://developer.android.com/tools/apksigner), [Android-Regeln für Updates](https://developer.android.com/google/play/app-updates)
