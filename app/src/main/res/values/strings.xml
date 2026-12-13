@@ -10,7 +10,7 @@
     <string name="tile_inactive">Aus</string>
     <string name="add_tile"><u>Kachel hinzufügen</u></string>
     <string name="tile_instructions">In den Schnelleinstellungen startet und beendet „Bildschirm an“ die StayOn-Sitzung.</string>
-    <string name="tile_added">Die Kachel ist in den Schnelleinstellungen verfügbar.</string>
+    <string name="tile_added">Kachel hinzugefügt</string>
     <string name="tile_add_error">Füge „Bildschirm an“ beim Bearbeiten der Schnelleinstellungen hinzu.</string>
     <string name="rules_section">Sitzungs&#173;regeln</string>
     <string name="duration">Maximale Einschaltdauer</string>

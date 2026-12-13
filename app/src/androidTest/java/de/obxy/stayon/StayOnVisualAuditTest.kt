@@ -28,8 +28,8 @@ class StayOnVisualAuditTest {
     @get:Rule
     val failureCapture = object : TestWatcher() {
         override fun failed(error: Throwable, description: Description) {
+            runCatching { capture("${description.methodName}-failure") }
             runCatching {
-                capture("${description.methodName}-failure")
                 device.dumpWindowHierarchy(File(artifacts(), "${description.methodName}-failure.xml"))
             }
         }
@@ -38,6 +38,7 @@ class StayOnVisualAuditTest {
     @Test
     fun durationRowsHaveUsableTouchTargetsAndSelectionStaysInPlace() {
         openSettings()
+        device.waitForIdle(3_000)
         capture("settings")
         val labels = listOf("Unbegrenzt", "15 Minuten", "30 Minuten", "60 Minuten", "2 Stunden")
         val dpPerPixel = 1f / context.resources.displayMetrics.density
@@ -61,8 +62,8 @@ class StayOnVisualAuditTest {
     fun activeSessionKeepsDifferentAppAwakeAcrossSystemTimeout() {
         val timeout = setting("system", "screen_off_timeout")
         val charging = setting("global", "stay_on_while_plugged_in")
-        val tiles = setting("secure", "sysui_qs_tiles")
-        val tileSpec = "custom($app/.StayOnTileService)"
+        val component = "$app/.StayOnTileService"
+        val tileWasPresent = setting("secure", "sysui_qs_tiles").split(",").contains("custom($component)")
         try {
             openSettings()
             durationRow("15 Minuten").click()
@@ -70,11 +71,12 @@ class StayOnVisualAuditTest {
             device.executeShellCommand("wm dismiss-keyguard")
             device.executeShellCommand("settings put system screen_off_timeout 15000")
             device.executeShellCommand("settings put global stay_on_while_plugged_in 0")
-            val otherTiles = if (tiles == "null") "default" else tiles.split(",").filter { it != tileSpec }.joinToString(",")
-            // This journey tests the session across apps. Put the tile on the first page of the fixture.
-            restore("secure", "sysui_qs_tiles", "$tileSpec,$otherTiles")
-            val inactive = openTile(checked = false)
-            inactive.click()
+            openAndroidSettings()
+            awaitDisplaySleep("Das Display erreicht den System-Timeout bereits vor Sitzungsstart nicht")
+            device.wakeUp()
+            device.executeShellCommand("wm dismiss-keyguard")
+            if (!tileWasPresent) device.executeShellCommand("cmd statusbar add-tile $component")
+            clickTile(checked = false)
             requireTile(checked = true)
             capture("tile-active")
             device.executeShellCommand("cmd statusbar collapse")
@@ -82,44 +84,56 @@ class StayOnVisualAuditTest {
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text("Aktiv")), TIMEOUT))
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_detail").textContains("verbleibend")), TIMEOUT))
             capture("session-active")
-            device.pressHome()
-            device.executeShellCommand("am start -W -a android.settings.SETTINGS")
-            assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings")), TIMEOUT))
+            openAndroidSettings()
             SystemClock.sleep(17_000)
             assertTrue("Display nach App-Wechsel und Ablauf des normalen Timeouts aus", device.isScreenOn)
             assertTrue(device.hasObject(By.pkg("com.android.settings")))
             capture("other-app-awake")
 
-            openTile(checked = true).click()
+            clickTile(checked = true)
             requireTile(checked = false)
-            device.pressHome()
-            val deadline = SystemClock.elapsedRealtime() + 30_000
-            while (device.isScreenOn && SystemClock.elapsedRealtime() < deadline) {
-                SystemClock.sleep(500)
-            }
-            assertFalse("Display blieb nach Sitzungsende über den System-Timeout hinaus an", device.isScreenOn)
+            device.executeShellCommand("cmd statusbar collapse")
+            assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings")), TIMEOUT))
+            awaitDisplaySleep("Display blieb nach Sitzungsende über den System-Timeout hinaus an")
             openSettings()
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text("Aus")), TIMEOUT))
             assertFalse(device.hasObject(By.res(app, "session_detail")))
         } finally {
             restore("system", "screen_off_timeout", timeout)
             restore("global", "stay_on_while_plugged_in", charging)
-            restore("secure", "sysui_qs_tiles", tiles)
+            if (!tileWasPresent) device.executeShellCommand("cmd statusbar remove-tile $component")
             device.wakeUp()
             device.executeShellCommand("wm dismiss-keyguard")
         }
+    }
+
+    private fun openAndroidSettings() {
+        device.executeShellCommand("am start -W -a android.settings.SETTINGS")
+        assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings")), TIMEOUT))
+    }
+
+    private fun awaitDisplaySleep(message: String) {
+        val deadline = SystemClock.elapsedRealtime() + 30_000
+        while (device.isScreenOn && SystemClock.elapsedRealtime() < deadline) {
+            SystemClock.sleep(500)
+        }
+        if (device.isScreenOn) {
+            runCatching {
+                File(artifacts(), "power-timeout.txt").writeText(device.executeShellCommand("dumpsys power"))
+            }
+        }
+        assertFalse(message, device.isScreenOn)
     }
 
     private fun openSettings() {
         device.wakeUp()
         device.executeShellCommand("cmd statusbar collapse")
         device.executeShellCommand("wm dismiss-keyguard")
-        device.pressHome()
-        val launch = requireNotNull(context.packageManager.getLaunchIntentForPackage(app))
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        context.startActivity(launch)
+        val launch = requireNotNull(context.packageManager.getLaunchIntentForPackage(app)?.component)
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        val result = device.executeShellCommand("am start -W -f $flags -n ${launch.flattenToShortString()}")
         check(device.wait(Until.hasObject(By.res(app, "sheet_title")), TIMEOUT)) {
-            "Die Einstellungsseite ist nicht sichtbar"
+            "Die Einstellungsseite ist nicht sichtbar: $result"
         }
     }
 
@@ -140,7 +154,14 @@ class StayOnVisualAuditTest {
         return requireNotNull(device.findObject(selector)) { "Sichtbare Option fehlt: $label" }
     }
 
+    private fun clickTile(checked: Boolean) {
+        openTile(checked)
+        clickQuickSettingsTile(instrumentation.uiAutomation, context.getString(R.string.tile_label), checked)
+    }
+
     private fun openTile(checked: Boolean): UiObject2 {
+        device.executeShellCommand("cmd statusbar collapse")
+        device.waitForIdle(3_000)
         device.executeShellCommand("cmd statusbar expand-settings")
         val label = context.getString(R.string.tile_label)
         if (device.wait(Until.hasObject(By.text(label).pkg(SYSTEM_UI)), 1_000)) return requireTile(checked)

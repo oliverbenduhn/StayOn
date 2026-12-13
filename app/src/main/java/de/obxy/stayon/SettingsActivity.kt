@@ -82,10 +82,15 @@ class SettingsActivity : Activity() {
         durationOptions.check(durationOptions.findViewWithTag<View>(settings.durationMinutes)?.id ?: View.NO_ID)
         stopOnScreenOff.isChecked = settings.stopOnScreenOff
         notificationAction.isChecked = settings.notificationAction
-        findViewById<View>(R.id.add_tile).isActivated = settings.tileAdditionConfirmed
+        showTileConfirmation()
         refreshPermission()
         StayOnService.addSessionListener(sessionListener)
         showSession()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) showTileConfirmation()
     }
 
     override fun onPause() {
@@ -159,19 +164,22 @@ class SettingsActivity : Activity() {
             mainExecutor
         ) { result ->
             button.isEnabled = true
-            val message = when (result) {
+            when (result) {
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> {
                     settings.tileAdditionConfirmed = true
-                    button.isActivated = true
-                    R.string.tile_added
+                    showTileConfirmation()
                 }
-                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> return@requestAddTileService
-                else -> R.string.tile_add_error
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> Unit
+                else -> feedback.visibility = View.VISIBLE
             }
-            feedback.setText(message)
-            feedback.visibility = View.VISIBLE
         }
+    }
+
+    private fun showTileConfirmation() {
+        val added = settings.tileAdditionConfirmed
+        findViewById<View>(R.id.add_tile).visibility = if (added) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.tile_confirmation).visibility = if (added) View.VISIBLE else View.GONE
     }
 
     companion object {

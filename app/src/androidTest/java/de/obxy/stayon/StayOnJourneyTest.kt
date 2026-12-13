@@ -24,6 +24,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 class StayOnJourneyTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -62,20 +63,26 @@ class StayOnJourneyTest {
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS),
         )
         setSwitch("notification_action", checked = true)
-        findSetting("add_tile").click()
+        val addTile = findSetting("add_tile")
+        val actionTop = addTile.visibleBounds.top
+        addTile.click()
         find(By.res("android", "button1").pkg(SYSTEM_UI)).click()
+        val confirmation = find(inApp("tile_confirmation").text(context.getString(R.string.tile_added)))
+        assertEquals("The confirmation should stay in the original action slot", actionTop, confirmation.visibleBounds.top)
+        assertFalse(device.hasObject(inApp("add_tile")))
+        capture("tile-added")
         findSetting("notification_permission").click()
         answerPermission("permission_deny_button")
 
         closeSettings()
         openTile()
-        awaitTile(checked = false).click()
+        clickTile(checked = false)
         awaitTile(checked = true)
         openNotificationShade()
         assertFalse(context.getSystemService(NotificationManager::class.java).areNotificationsEnabled())
         assertFalse(device.wait(Until.hasObject(By.text(notificationTitle)), PAGE_TIMEOUT_MS))
         openTile()
-        awaitTile(checked = true).click()
+        clickTile(checked = true)
         awaitTile(checked = false)
 
         openSettings()
@@ -85,7 +92,7 @@ class StayOnJourneyTest {
         closeSettings()
 
         openTile()
-        awaitTile(checked = false).click()
+        clickTile(checked = false)
         awaitTile(checked = true)
         openNotificationShade()
         val notification = find(By.text(notificationTitle))
@@ -95,10 +102,17 @@ class StayOnJourneyTest {
             val endY = (bounds.centerY() + device.displayHeight / 5).coerceAtMost(device.displayHeight - 1)
             device.swipe(bounds.centerX(), bounds.centerY(), bounds.centerX(), endY, 25)
         }
-        find(deactivate).click()
+        val deactivateAction = find(deactivate)
+        capture("notification-action")
+        deactivateAction.click()
 
         openTile()
         awaitTile(checked = false)
+
+        device.executeShellCommand("cmd statusbar remove-tile $tileComponent")
+        openSettings()
+        findSetting("add_tile")
+        assertFalse(device.hasObject(inApp("tile_confirmation")))
     }
 
     @Test
@@ -124,13 +138,12 @@ class StayOnJourneyTest {
 
     @Test
     fun powerButtonTurnsOffDisplayAndHonorsBothScreenOffModes() {
-        device.executeShellCommand("cmd statusbar remove-tile $tileComponent")
         device.executeShellCommand("cmd statusbar add-tile $tileComponent")
         openSettings()
         setSwitch("stop_on_screen_off", checked = true)
         closeSettings()
         openTile()
-        awaitTile(checked = false).click()
+        clickTile(checked = false)
         awaitTile(checked = true)
 
         sleepAndUnlock()
@@ -141,12 +154,12 @@ class StayOnJourneyTest {
         setSwitch("stop_on_screen_off", checked = false)
         closeSettings()
         openTile()
-        awaitTile(checked = false).click()
+        clickTile(checked = false)
         awaitTile(checked = true)
 
         sleepAndUnlock()
         openTile()
-        awaitTile(checked = true).click()
+        clickTile(checked = true)
         awaitTile(checked = false)
     }
 
@@ -229,6 +242,8 @@ class StayOnJourneyTest {
     private fun openTile() {
         val label = By.text(tileLabel).pkg(SYSTEM_UI)
         val pagerId = "$SYSTEM_UI:id/qs_pager"
+        collapseShade()
+        device.waitForIdle(3_000)
         device.executeShellCommand("cmd statusbar expand-settings")
         val quickSettingsOpen = Condition<UiDevice, Boolean> {
             it.hasObject(label) || it.hasObject(By.res(pagerId))
@@ -244,8 +259,17 @@ class StayOnJourneyTest {
         find(label)
     }
 
-    private fun awaitTile(checked: Boolean): UiObject2 =
-        find(By.pkg(SYSTEM_UI).checkable(true).checked(checked).hasDescendant(By.text(tileLabel)))
+    private fun clickTile(checked: Boolean) {
+        awaitTile(checked)
+        clickQuickSettingsTile(instrumentation.uiAutomation, tileLabel, checked)
+    }
+
+    private fun awaitTile(checked: Boolean): UiObject2 {
+        val selector = By.pkg(SYSTEM_UI).checkable(true).checked(checked).hasDescendant(By.text(tileLabel))
+        val tile = device.wait(Until.findObject(selector), TIMEOUT_MS)
+        if (tile == null) capture("tile-state-failure")
+        return requireNotNull(tile) { "Missing UI element: $selector" }
+    }
 
     private fun openNotificationShade() {
         device.executeShellCommand("cmd statusbar expand-notifications")
@@ -256,6 +280,13 @@ class StayOnJourneyTest {
     }
 
     private fun inApp(resource: String): BySelector = By.res(appPackage, resource)
+
+    private fun capture(name: String) {
+        runCatching {
+            val directory = File(context.filesDir, "qa").apply { mkdirs() }
+            device.takeScreenshot(File(directory, "$name.png"))
+        }
+    }
 
     private fun find(selector: BySelector): UiObject2 =
         requireNotNull(device.wait(Until.findObject(selector), TIMEOUT_MS)) { "Missing UI element: $selector" }

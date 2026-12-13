@@ -18,3 +18,5 @@ adb -s "$serial" exec-out run-as de.obxy.stayon tar -cf - files/qa |
 ```
 
 Der Dauer-Flow prüft Auswahl und Persistenz. Den vollständigen Timerablauf und Änderungen während der StayOn-Sitzung deckt weiterhin die [Geräteabnahme](specification.md#abnahme-der-fertigen-apk) ab.
+
+Der App-Wechsel-Test prüft den Bildschirm-Timeout zuerst ohne aktive StayOn-Sitzung in den Android-Einstellungen. Falls Android das Display schon in diesem Kontrolllauf wach hält, legt der Test unter `files/qa/power-timeout.txt` den Zustand der Energieverwaltung zur Diagnose ab. Hält Android dort `UndimDetectorWakeLock`, schalte das Display des Testemulators aus, warte auf den Zustand `Asleep` und entsperre es vor der Wiederholung.

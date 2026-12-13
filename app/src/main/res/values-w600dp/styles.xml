@@ -19,4 +19,7 @@
         <item name="android:textSize">28sp</item>
         <item name="android:lineHeight">32sp</item>
     </style>
+    <dimen name="sheet_top_padding">24dp</dimen>
+    <dimen name="sheet_title_gap">24dp</dimen>
+    <dimen name="sheet_section_padding">20dp</dimen>
 </resources>

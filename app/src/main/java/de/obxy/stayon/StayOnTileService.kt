@@ -5,8 +5,22 @@ import android.service.quicksettings.TileService
 import android.util.Log
 
 class StayOnTileService : TileService() {
+    override fun onTileAdded() {
+        super.onTileAdded()
+        StayOnSettings(this).tileAdditionConfirmed = true
+    }
+
+    override fun onTileRemoved() {
+        super.onTileRemoved()
+        StayOnSettings(this).tileAdditionConfirmed = false
+    }
+
     override fun onStartListening() {
         super.onStartListening()
+        if (qsTile != null) {
+            val settings = StayOnSettings(this)
+            if (!settings.tileAdditionConfirmed) settings.tileAdditionConfirmed = true
+        }
         listeningService = this
         updateTile()
     }

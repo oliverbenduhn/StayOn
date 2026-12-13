@@ -39,6 +39,18 @@ class StayOnSettingsTest {
     }
 
     @Test
+    fun oldTileConfirmationDoesNotHideTheAddActionUntilAndroidConfirmsPresenceAgain() {
+        val settings = StayOnSettings(context)
+        settings.preferences.edit().putBoolean("tile_addition_confirmed", true).apply()
+        assertFalse(settings.tileAdditionConfirmed)
+
+        settings.tileAdditionConfirmed = true
+        assertTrue(StayOnSettings(context).tileAdditionConfirmed)
+        settings.tileAdditionConfirmed = false
+        assertFalse(StayOnSettings(context).tileAdditionConfirmed)
+    }
+
+    @Test
     fun changesAreVisibleToNewInstancesAndKeepTheExistingPreferenceContract() {
         StayOnSettings(context).apply {
             durationMinutes = 120

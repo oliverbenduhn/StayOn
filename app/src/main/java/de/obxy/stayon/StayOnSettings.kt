@@ -18,8 +18,13 @@ internal class StayOnSettings(context: Context) {
         set(value) = preferences.edit().putBoolean(KEY_NOTIFICATION_ACTION, value).apply()
 
     var tileAdditionConfirmed: Boolean
-        get() = preferences.getBoolean(KEY_TILE_ADDITION_CONFIRMED, false)
-        set(value) = preferences.edit().putBoolean(KEY_TILE_ADDITION_CONFIRMED, value).apply()
+        // Earlier versions recorded the addition but did not observe removals.
+        get() = preferences.getBoolean(KEY_TILE_PRESENCE_TRACKED, false) &&
+            preferences.getBoolean(KEY_TILE_ADDITION_CONFIRMED, false)
+        set(value) = preferences.edit()
+            .putBoolean(KEY_TILE_PRESENCE_TRACKED, true)
+            .putBoolean(KEY_TILE_ADDITION_CONFIRMED, value)
+            .apply()
 
     companion object {
         val durationChoices = listOf(0, 15, 30, 60, 120)
@@ -27,5 +32,6 @@ internal class StayOnSettings(context: Context) {
         const val KEY_STOP_ON_SCREEN_OFF = "stop_on_screen_off"
         const val KEY_NOTIFICATION_ACTION = "notification_action"
         private const val KEY_TILE_ADDITION_CONFIRMED = "tile_addition_confirmed"
+        private const val KEY_TILE_PRESENCE_TRACKED = "tile_presence_tracked"
     }
 }

@@ -1,3 +1,6 @@
 <resources>
     <dimen name="sheet_gutter">24dp</dimen>
+    <dimen name="sheet_top_padding">16dp</dimen>
+    <dimen name="sheet_title_gap">16dp</dimen>
+    <dimen name="sheet_section_padding">12dp</dimen>
 </resources>
