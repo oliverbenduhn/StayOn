@@ -42,16 +42,15 @@ class StayOnService : Service() {
         }
     }
     private val preferenceChanges = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (startedAt != null) {
-            when (key) {
-                StayOnSettings.KEY_DURATION -> {
-                    scheduleExpiry()
-                    if (startedAt != null) handler.post { notifySessionListeners() }
-                }
-                StayOnSettings.KEY_NOTIFICATION_ACTION -> updateNotification()
-                StayOnSettings.KEY_STOP_ON_SCREEN_OFF ->
-                    if (settings.stopOnScreenOff && !power.isInteractive) endSession()
+        if (startedAt == null) return@OnSharedPreferenceChangeListener
+        when (key) {
+            StayOnSettings.KEY_DURATION -> {
+                scheduleExpiry()
+                postSessionUpdateIfActive()
             }
+            StayOnSettings.KEY_NOTIFICATION_ACTION -> updateNotification()
+            StayOnSettings.KEY_STOP_ON_SCREEN_OFF ->
+                if (settings.stopOnScreenOff && !power.isInteractive) endSession()
         }
     }
 
@@ -115,6 +114,11 @@ class StayOnService : Service() {
         }
         scheduleExpiry()
         StayOnTileService.refresh()
+        postSessionUpdateIfActive()
+    }
+
+    private fun postSessionUpdateIfActive() {
+        // A shorter duration or a tile query may already have ended the session.
         if (startedAt != null) handler.post { notifySessionListeners() }
     }
 
@@ -144,7 +148,8 @@ class StayOnService : Service() {
     override fun onDestroy() {
         settings.preferences.unregisterOnSharedPreferenceChangeListener(preferenceChanges)
         unregisterReceiver(sessionEvents)
-        clearSession()
+        // A regular stop already cleared the session before stopSelf().
+        if (startedAt != null) clearSession()
         super.onDestroy()
     }
 
@@ -153,9 +158,11 @@ class StayOnService : Service() {
         return sessionDeadline(start, settings.durationMinutes)
     }
 
-    private fun checkExpiry() {
-        val deadline = expiryAt() ?: return
-        if (SystemClock.elapsedRealtime() >= deadline) endSession()
+    private fun checkExpiry(): Long? {
+        val deadline = expiryAt() ?: return null
+        if (SystemClock.elapsedRealtime() < deadline) return deadline
+        endSession()
+        return null
     }
 
     private fun scheduleExpiry() {
@@ -194,7 +201,7 @@ class StayOnService : Service() {
             this, 0, Intent(this, SettingsActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_eye)
+            .setSmallIcon(R.drawable.ic_coffee_hot)
             .setContentTitle(getString(R.string.notification_title))
             .setContentIntent(openSettings)
             .setOngoing(true)
@@ -247,22 +254,22 @@ class StayOnService : Service() {
         internal fun toggleIntent(context: Context): Intent =
             Intent(context, StayOnService::class.java).setAction(ACTION_TOGGLE)
 
-        internal fun isActive(): Boolean {
-            val service = activeService ?: return false
-            service.checkExpiry()
-            return activeService === service
+        private inline fun <T : Any> withActiveSession(action: (StayOnService, Long?) -> T): T? {
+            val service = activeService ?: return null
+            val deadline = service.checkExpiry()
+            // Both unlimited and expired sessions have no deadline. Only expiry clears activeService.
+            if (activeService !== service) return null
+            return action(service, deadline)
         }
 
-        internal fun currentSession(): Session? =
-            if (isActive()) Session(activeService?.expiryAt()) else null
+        internal fun isActive(): Boolean = withActiveSession { _, _ -> true } ?: false
 
-        internal fun endActiveSession(): Boolean {
-            val service = activeService ?: return false
-            service.checkExpiry()
-            if (activeService !== service) return false
+        internal fun currentSession(): Session? = withActiveSession { _, deadline -> Session(deadline) }
+
+        internal fun endActiveSession(): Boolean = withActiveSession { service, _ ->
             service.endSession()
-            return true
-        }
+            true
+        } ?: false
 
         internal fun refreshNotification() {
             activeService?.updateNotification()

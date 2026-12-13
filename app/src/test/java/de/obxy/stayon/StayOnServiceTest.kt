@@ -10,6 +10,9 @@ import android.os.Build
 import android.os.Looper
 import android.os.PowerManager
 import android.service.quicksettings.Tile
+import android.view.View
+import android.widget.RadioGroup
+import android.widget.TextView
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,6 +62,70 @@ class StayOnServiceTest {
     }
 
     @Test
+    fun currentSessionDistinguishesUnlimitedFromExpired() {
+        startSession()
+        assertNull(requireNotNull(StayOnService.currentSession()).deadline)
+        settings.durationMinutes = 15
+        assertNotNull(StayOnService.currentSession()?.deadline)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(15))
+        assertNull(StayOnService.currentSession())
+        assertNull(alarms.peekNextScheduledAlarm())
+        mainLooper.idle()
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+    }
+
+    @Test
+    fun destroyingAnActiveServiceStillReleasesSessionResources() {
+        settings.durationMinutes = 15
+        startSession()
+        val lock = requireNotNull(ShadowPowerManager.getLatestWakeLock())
+        serviceController.destroy()
+        serviceController = Robolectric.buildService(StayOnService::class.java).create()
+        mainLooper.idle()
+        assertFalse(lock.isHeld)
+        assertNull(StayOnService.currentSession())
+        assertNull(alarms.peekNextScheduledAlarm())
+        assertNull(currentNotification())
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+    }
+
+    @Test
+    fun durationSelectionUpdatesVisibleSessionAndHandlesImmediateExpiry() {
+        startSession()
+        mainLooper.idle()
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val detail = activity.findViewById<TextView>(R.id.session_detail)
+            val group = activity.findViewById<RadioGroup>(R.id.duration_value)
+            assertEquals("Unbegrenzt", detail.text.toString())
+            group.findViewWithTag<View>(30).performClick()
+            mainLooper.idle()
+            assertEquals("30 Minuten verbleibend", detail.text.toString())
+            ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(16))
+            group.findViewWithTag<View>(15).performClick()
+            mainLooper.idle()
+            assertEquals(View.GONE, detail.visibility)
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.end_session).visibility)
+        }
+    }
+
+    @Test
+    fun tileShowsCoffeeAndSessionStatus() {
+        assertEquals("Bildschirm an", tile.qsTile.label)
+        assertEquals("Inaktiv", tile.qsTile.subtitle)
+        assertEquals(R.drawable.ic_coffee_cold, tile.qsTile.icon.resId)
+
+        startSession()
+        assertEquals("Aktiv", tile.qsTile.subtitle)
+        assertEquals(R.drawable.ic_coffee_hot, tile.qsTile.icon.resId)
+
+        tile.onClick()
+        mainLooper.idle()
+        assertEquals("Inaktiv", tile.qsTile.subtitle)
+        assertEquals(R.drawable.ic_coffee_cold, tile.qsTile.icon.resId)
+    }
+
+    @Test
     fun twoTileTapsQueuedBeforeDeliveryStartAndThenEndTheSession() {
         settings.durationMinutes = 15
         tile.onClick()
@@ -98,6 +165,41 @@ class StayOnServiceTest {
         mainLooper.idle()
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun tileTapAtDeadlineReleasesOldLockAndQueuesANewSession() {
+        settings.durationMinutes = 15
+        startSession()
+        val oldLock = requireNotNull(ShadowPowerManager.getLatestWakeLock())
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(15))
+
+        tile.onClick()
+
+        assertFalse(oldLock.isHeld)
+        assertNull(currentNotification())
+        val toggle = requireNotNull(shadowOf(app).nextStartedService)
+        service.onStartCommand(toggle, 0, 2)
+        mainLooper.idle()
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+        assertTrue(requireNotNull(ShadowPowerManager.getLatestWakeLock()).isHeld)
+    }
+
+    @Test
+    fun countdownRoundsUpUntilTheLastMinuteAndDisappearsAtExpiry() {
+        settings.durationMinutes = 15
+        startSession()
+        mainLooper.idle()
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(14).minusSeconds(1))
+
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val detail = controller.get().findViewById<TextView>(R.id.session_detail)
+            assertEquals("2 Minuten verbleibend", detail.text.toString())
+            mainLooper.idleFor(Duration.ofSeconds(1))
+            assertEquals("Letzte Minute", detail.text.toString())
+            mainLooper.idleFor(Duration.ofMinutes(1))
+            assertEquals(View.GONE, detail.visibility)
+        }
     }
 
     @Test
@@ -233,12 +335,12 @@ class StayOnServiceTest {
         val wakeLock = requireNotNull(ShadowPowerManager.getLatestWakeLock())
 
         Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
-            val endSession = controller.get().findViewById<android.view.View>(R.id.end_session)
-            assertEquals(android.view.View.VISIBLE, endSession.visibility)
+            val endSession = controller.get().findViewById<View>(R.id.end_session)
+            assertEquals(View.VISIBLE, endSession.visibility)
             assertTrue(endSession.performClick())
             mainLooper.idle()
 
-            assertEquals(android.view.View.GONE, endSession.visibility)
+            assertEquals(View.GONE, endSession.visibility)
             assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
             assertFalse(wakeLock.isHeld)
             assertNull(currentNotification())
@@ -248,7 +350,7 @@ class StayOnServiceTest {
     @Test
     fun notificationActionCanBeHiddenAndRestoredAndItsIntentStopsTheSession() {
         startSession()
-        assertEquals(R.drawable.ic_eye, requireNotNull(currentNotification()).smallIcon.resId)
+        assertEquals(R.drawable.ic_coffee_hot, requireNotNull(currentNotification()).smallIcon.resId)
 
         settings.notificationAction = false
         assertTrue(currentNotification()?.actions.isNullOrEmpty())

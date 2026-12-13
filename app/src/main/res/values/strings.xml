@@ -8,7 +8,7 @@
     <string name="tile_section">Kachel</string>
     <string name="tile_label">Bildschirm an</string>
     <string name="tile_active">Aktiv</string>
-    <string name="tile_inactive">Aus</string>
+    <string name="tile_inactive">Inaktiv</string>
     <string name="add_tile"><u>Kachel hinzufügen</u></string>
     <string name="tile_instructions">In den Schnelleinstellungen startet und beendet „Bildschirm an“ die StayOn-Sitzung.</string>
     <string name="tile_added">Kachel hinzugefügt</string>
@@ -32,7 +32,7 @@
     <string name="notification_allowed">Android-Berechtigung erteilt</string>
     <string name="notification_blocked">Android-Berechtigung fehlt</string>
     <string name="notification_blocked_settings">Benachrichtigungen lassen sich in den Android-Einstellungen erlauben.</string>
-    <string name="notification_visibility">Android regelt, wann das Augensymbol sichtbar ist. Die Kachel funktioniert auch ohne Benachrichtigung.</string>
+    <string name="notification_visibility">Android regelt, wann die dampfende Tasse sichtbar ist. Die Kachel funktioniert auch ohne Benachrichtigung.</string>
     <string name="notification_channel">StayOn-Sitzung</string>
     <string name="notification_title">Bildschirm bleibt eingeschaltet</string>
     <string name="deactivate">Deaktivieren</string>

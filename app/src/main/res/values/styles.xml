@@ -6,7 +6,7 @@
         <item name="android:navigationBarColor">@color/paper</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/paper</item>
-        <item name="android:fontFamily">@font/source_sans_3</item>
+        <item name="android:fontFamily">@font/stayon_sans</item>
     </style>
 
     <style name="Sheet" parent="SheetBase" />
@@ -52,13 +52,13 @@
         <item name="android:textColor">@color/ink</item>
         <item name="android:textSize">17sp</item>
         <item name="android:lineHeight">24sp</item>
-        <item name="android:fontFamily">@font/source_sans_3</item>
+        <item name="android:fontFamily">@font/stayon_sans</item>
         <item name="android:fontVariationSettings">\'wght\' 400</item>
         <item name="android:includeFontPadding">false</item>
     </style>
 
     <style name="SheetText.Masthead">
-        <item name="android:fontFamily">@font/newsreader</item>
+        <item name="android:fontFamily">@font/stayon_serif</item>
         <item name="android:fontVariationSettings">\'wght\' 500, \'opsz\' 54</item>
         <item name="android:textSize">54sp</item>
         <item name="android:lineHeight">58sp</item>
@@ -67,7 +67,7 @@
     </style>
 
     <style name="SheetText.Heading">
-        <item name="android:fontFamily">@font/newsreader</item>
+        <item name="android:fontFamily">@font/stayon_serif</item>
         <item name="android:fontVariationSettings">\'wght\' 500, \'opsz\' 32</item>
         <item name="android:textSize">32sp</item>
         <item name="android:lineHeight">36sp</item>
@@ -83,7 +83,7 @@
     </style>
 
     <style name="SheetText.Data">
-        <item name="android:fontFamily">@font/ibm_plex_mono</item>
+        <item name="android:fontFamily">@font/stayon_mono</item>
         <item name="android:fontVariationSettings">@null</item>
         <item name="android:textSize">18sp</item>
         <item name="android:lineHeight">24sp</item>

@@ -1,5 +1,6 @@
 package de.obxy.stayon
 
+import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
@@ -55,6 +56,9 @@ class StayOnTileService : TileService() {
         val active = StayOnService.isActive()
         qsTile?.apply {
             state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+            val coffee = if (active) R.drawable.ic_coffee_hot else R.drawable.ic_coffee_cold
+            icon = Icon.createWithResource(this@StayOnTileService, coffee)
+            label = getString(R.string.tile_label)
             subtitle = getString(if (active) R.string.tile_active else R.string.tile_inactive)
             updateTile()
         }

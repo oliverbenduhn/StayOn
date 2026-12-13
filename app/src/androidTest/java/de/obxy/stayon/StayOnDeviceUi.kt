@@ -42,7 +42,11 @@ internal fun openQuickSettings(device: UiDevice, label: String, component: Strin
     // Keep an already added tile on the first page of the dedicated test device.
     if (tiles.first() != customTile) {
         val ordered = (listOf(customTile) + tiles.filterNot { it == customTile }).joinToString(",")
-        device.executeShellCommand("settings put secure sysui_qs_tiles '$ordered'")
+        // UiAutomation passes quotes literally to settings, corrupting the first and last tile.
+        device.executeShellCommand("settings put secure sysui_qs_tiles $ordered")
+        check(device.executeShellCommand("settings get secure sysui_qs_tiles").trim() == ordered) {
+            "Android did not preserve the requested tile order: $ordered"
+        }
         device.waitForIdle(2_000)
     }
     val tile = By.pkg(SYSTEM_UI).text(label)

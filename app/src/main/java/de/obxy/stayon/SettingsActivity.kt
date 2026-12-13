@@ -31,7 +31,9 @@ class SettingsActivity : Activity() {
     private val refreshSession = Runnable { showSession() }
     private val sessionListener: () -> Unit = { showSession() }
     private var notificationPermissionGranted: Boolean? = null
-    private var notificationDialogShown: Boolean? = null
+    private enum class NotificationRequest { IDLE, REQUESTED, DIALOG_SHOWN }
+
+    private var notificationRequest = NotificationRequest.IDLE
     private val tilePresenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == StayOnSettings.KEY_TILE_ADDITION_CONFIRMED || key == StayOnSettings.KEY_TILE_PRESENCE_TRACKED) {
             showTileConfirmation()
@@ -53,14 +55,17 @@ class SettingsActivity : Activity() {
         sessionState = findViewById(R.id.session_state)
         sessionDetail = findViewById(R.id.session_detail)
         endSession = findViewById<Button>(R.id.end_session).apply {
-            setOnClickListener {
-                StayOnService.endActiveSession()
-                showSession()
-            }
+            setOnClickListener { StayOnService.endActiveSession() }
         }
         val addTileButton = findViewById<Button>(R.id.add_tile)
         addTileButton.setOnClickListener { addTile(addTileButton) }
 
+        setupDurationOptions()
+        setupSwitches()
+        setupNotificationActions()
+    }
+
+    private fun setupDurationOptions() {
         durationOptions = findViewById(R.id.duration_value)
         for (minutes in StayOnSettings.durationChoices) {
             val option = layoutInflater.inflate(R.layout.duration_option, durationOptions, false) as RadioButton
@@ -74,10 +79,11 @@ class SettingsActivity : Activity() {
             val minutes = group.findViewById<RadioButton>(checkedId)?.tag as? Int
             if (minutes != null && minutes != settings.durationMinutes) {
                 settings.durationMinutes = minutes
-                showSession()
             }
         }
+    }
 
+    private fun setupSwitches() {
         stopOnScreenOff = findViewById<Switch>(R.id.stop_on_screen_off).apply {
             isSaveEnabled = false
             setOnCheckedChangeListener { _, checked ->
@@ -90,8 +96,11 @@ class SettingsActivity : Activity() {
                 if (checked != settings.notificationAction) settings.notificationAction = checked
             }
         }
+    }
+
+    private fun setupNotificationActions() {
         findViewById<View>(R.id.notification_permission).setOnClickListener {
-            notificationDialogShown = false
+            notificationRequest = NotificationRequest.REQUESTED
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
         }
         findViewById<View>(R.id.notification_settings).setOnClickListener {
@@ -123,7 +132,9 @@ class SettingsActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus && notificationDialogShown != null) notificationDialogShown = true
+        if (!hasFocus && notificationRequest == NotificationRequest.REQUESTED) {
+            notificationRequest = NotificationRequest.DIALOG_SHOWN
+        }
     }
 
     override fun onStop() {
@@ -134,22 +145,22 @@ class SettingsActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_NOTIFICATIONS) {
-            val dialogShown = notificationDialogShown
-            notificationDialogShown = null
-            when (grantResults.firstOrNull()) {
-                PackageManager.PERMISSION_DENIED -> {
-                    // Closing the first dialog can also return DENIED without changing the permission.
-                    if (dialogShown == false ||
-                        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
-                    ) {
-                        settings.notificationPermissionDenied = true
-                    }
+        if (requestCode != REQUEST_NOTIFICATIONS) return
+
+        val request = notificationRequest
+        notificationRequest = NotificationRequest.IDLE
+        when (grantResults.firstOrNull()) {
+            PackageManager.PERMISSION_DENIED -> {
+                // Closing the first dialog can also return DENIED without changing the permission.
+                if (request == NotificationRequest.REQUESTED ||
+                    shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+                ) {
+                    settings.notificationPermissionDenied = true
                 }
-                PackageManager.PERMISSION_GRANTED -> settings.notificationPermissionDenied = false
             }
-            refreshPermission()
+            PackageManager.PERMISSION_GRANTED -> settings.notificationPermissionDenied = false
         }
+        refreshPermission()
     }
 
     private fun durationLabel(minutes: Int): String = when (minutes) {
@@ -178,15 +189,21 @@ class SettingsActivity : Activity() {
             return
         }
 
+        showCountdown(deadline)
+    }
+
+    private fun showCountdown(deadline: Long) {
+        // Count a partial minute and refresh exactly when the displayed minute changes.
         val remaining = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(1L)
-        val minutesRemaining = ((remaining - 1) / MILLIS_PER_MINUTE + 1).toInt()
+        val fullMinutes = (remaining - 1) / MILLIS_PER_MINUTE
+        val minutesRemaining = (fullMinutes + 1).toInt()
         sessionDetail.text = if (minutesRemaining == 1) {
             getString(R.string.session_last_minute)
         } else {
             val minutes = resources.getQuantityString(R.plurals.duration_minutes, minutesRemaining, minutesRemaining)
             getString(R.string.session_remaining, minutes)
         }
-        sessionDetail.postDelayed(refreshSession, (remaining - 1) % MILLIS_PER_MINUTE + 1)
+        sessionDetail.postDelayed(refreshSession, remaining - fullMinutes * MILLIS_PER_MINUTE)
     }
 
     private fun refreshPermission() {
@@ -211,7 +228,7 @@ class SettingsActivity : Activity() {
         getSystemService(StatusBarManager::class.java).requestAddTileService(
             ComponentName(this, StayOnTileService::class.java),
             getString(R.string.tile_label),
-            Icon.createWithResource(this, R.drawable.ic_eye),
+            Icon.createWithResource(this, R.drawable.ic_coffee_cold),
             mainExecutor
         ) { result ->
             button.isEnabled = true

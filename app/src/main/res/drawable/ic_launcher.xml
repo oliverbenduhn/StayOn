@@ -1,17 +1,11 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <path
-        android:fillColor="#203631"
-        android:pathData="M24,1 A23,23 0,1 0,24,47 A23,23 0,1 0,24,1 Z" />
-    <path
-        android:strokeColor="#BAE6D3"
-        android:strokeWidth="2"
-        android:strokeLineJoin="round"
-        android:pathData="M10,24 C14,18.2 18.5,15 24,15 C29.5,15 34,18.2 38,24 C34,29.8 29.5,33 24,33 C18.5,33 14,29.8 10,24 Z" />
-    <path
-        android:fillColor="#BAE6D3"
-        android:pathData="M24,19.5 A4.5,4.5 0,1 0,24,28.5 A4.5,4.5 0,1 0,24,19.5 Z" />
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <size android:width="48dp" android:height="48dp" />
+            <solid android:color="#203631" />
+        </shape>
+    </item>
+    <item>
+        <inset android:drawable="@drawable/ic_coffee_hot" android:inset="16%" />
+    </item>
+</layer-list>

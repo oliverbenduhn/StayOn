@@ -48,7 +48,7 @@ StayOn bietet eine Launcher-Activity und eine Android-Schnelleinstellungskachel.
 | Eingang | Herkunft | Wirkung |
 | --- | --- | --- |
 | `android.intent.action.MAIN` / `android.intent.category.LAUNCHER` | Android-Launcher | Öffnet `SettingsActivity`. |
-| `android.service.quicksettings.action.QS_TILE` | Android-Schnelleinstellungen | Bindet `StayOnTileService`. `onStartListening()` liest den Sitzungszustand und setzt die Kachel auf **Aktiv** oder **Aus**. |
+| `android.service.quicksettings.action.QS_TILE` | Android-Schnelleinstellungen | Bindet `StayOnTileService`. `onStartListening()` liest den Sitzungszustand und setzt die Kachel auf **Aktiv** (Tasse mit Dampf) oder **Inaktiv** (Tasse ohne Dampf). |
 | `de.obxy.stayon.TOGGLE` | Expliziter Intent aus `StayOnTileService` | Startet oder beendet die Sitzung beim Verarbeiten des Intents. |
 | `de.obxy.stayon.STOP` | Unveränderlicher `PendingIntent` der Benachrichtigungsaktion **Deaktivieren** | Beendet die Sitzung und stoppt den Dienst. |
 | `de.obxy.stayon.EXPIRY` | Appgebundener Alarm mit unveränderlichem `PendingIntent` | Der dynamisch registrierte, nicht exportierte Receiver prüft die Zeitgrenze. |

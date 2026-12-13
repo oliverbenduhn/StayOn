@@ -20,7 +20,7 @@ adb shell am start -W -n de.obxy.stayon/.SettingsActivity
 
 Der Start meldet `Status: ok` und auf dem Gerät erscheint die StayOn-Einstellungsseite. Sind mehrere Ziele verbunden, wähle für Installation und Start mit `adb -s <Seriennummer>` das gewünschte Ziel aus. Unter Windows steht `gradlew.bat` als Wrapper bereit. Bei einem Konflikt mit einer installierten Release-APK verwende ein separates Testgerät oder einen Emulator. [Signaturen und Installationsfehler](docs/operations.md#installation-und-fehlerdiagnose)
 
-Wähle in StayOn **Kachel hinzufügen** oder füge **Bildschirm an** beim Bearbeiten der Schnelleinstellungen hinzu. Beim Antippen wechselt die Kachel von **Aus** auf **Aktiv**. Ein weiterer Tipp beendet die Sitzung. Die maximale Einschaltdauer, das Sitzungsende beim Sperren und die Aktion **Deaktivieren** sind auf der Einstellungsseite konfigurierbar.
+Wähle in StayOn **Kachel hinzufügen** oder füge **Bildschirm an** beim Bearbeiten der Schnelleinstellungen hinzu. Beim Antippen wechselt die Kachel von **Inaktiv** (Tasse ohne Dampf) auf **Aktiv** (dampfende Tasse). Ein weiterer Tipp beendet die Sitzung. Die maximale Einschaltdauer, das Sitzungsende beim Sperren und die Aktion **Deaktivieren** sind auf der Einstellungsseite konfigurierbar.
 
 ## Prüfen
 
@@ -37,4 +37,4 @@ Das Skript prüft Signatur, Mindest-API und das Fehlen der Internetberechtigung.
 
 `./gradlew :app:assembleRelease` erzeugt eine unsignierte Release-APK. Die signierte APK wird über die [GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) zur manuellen Installation verteilt. Für Folgeversionen gelten dieselbe Application ID, derselbe Release-Schlüssel und ein höherer `versionCode`. [Release-Ablauf](docs/operations.md#release-erstellen)
 
-[Projektdokumentation](docs/README.md) · [Einstieg für KI-Agenten](AGENTS.md)
+[Roadmap für StayOn 2.0](docs/roadmap.md) · [Projektdokumentation](docs/README.md) · [Einstieg für KI-Agenten](AGENTS.md)

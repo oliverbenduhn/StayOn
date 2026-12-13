@@ -96,7 +96,7 @@ class StayOnVisualAuditTest {
             assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings")), TIMEOUT))
             awaitDisplaySleep("Display blieb nach Sitzungsende über den System-Timeout hinaus an")
             openSettings()
-            assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text("Aus")), TIMEOUT))
+            assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text("Inaktiv")), TIMEOUT))
             assertFalse(device.hasObject(By.res(app, "session_detail")))
         } finally {
             endSession()

@@ -47,7 +47,7 @@ Ersetze `emulator-5554` durch die Seriennummer des gewünschten Testziels. Schli
 | App-Wechsel | Freigabe des WakeLocks und Entfernen der Foreground-Benachrichtigung | Display über den normalen Timeout hinweg in einer anderen App beobachten und Timeout nach Sitzungsende prüfen |
 | Power-Taste | Beide Sperrmodi über die System-UI und Ablauf beim Aufwecken in Robolectric | Power-Taste und Entsperren auf dem Zielgerät |
 | Timer | Alle fünf Optionen, Ablauf an der Grenze, Verkürzen und Verlängern, Wechsel zu und von Unbegrenzt, verzögerter Alarm | Tatsächlicher Timer und Bildschirmereignisse auf dem Zielgerät |
-| Benachrichtigung | Auge als Notification-Ressource, Aktion ein- und ausblenden, sichtbare Aktion zum Beenden antippen | Augensymbol und Darstellung auf dem Zielgerät |
+| Benachrichtigung | Dampfende Tasse als Benachrichtigungssymbol, Aktion ein- und ausblenden, sichtbare Aktion zum Beenden antippen | Darstellung der Tasse auf dem Zielgerät |
 | Fehlende Benachrichtigung | Berechtigung verweigern und Sitzung mit der Kachel beenden | Wegwischen der Benachrichtigung, soweit Android dies erlaubt |
 | Neustart | `START_NOT_STICKY`, erneutes Einlesen gespeicherter Einstellungen | Gerät bei aktiver Sitzung neu starten und danach Kachel und Einstellungen prüfen |
 | Offline-Betrieb | APK enthält keine Internetberechtigung | Bedienung bei deaktivierten Netzverbindungen |
