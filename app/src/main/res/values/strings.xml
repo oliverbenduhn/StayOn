@@ -4,6 +4,7 @@
     <string name="session_label">StayOn-Sitzung</string>
     <string name="session_remaining">%1$s verbleibend</string>
     <string name="session_last_minute">Letzte Minute</string>
+    <string name="end_session"><u>StayOn-Sitzung beenden</u></string>
     <string name="tile_section">Kachel</string>
     <string name="tile_label">Bildschirm an</string>
     <string name="tile_active">Aktiv</string>
@@ -30,6 +31,7 @@
     <string name="notification_settings"><u>Android-Einstellungen öffnen</u></string>
     <string name="notification_allowed">Android-Berechtigung erteilt</string>
     <string name="notification_blocked">Android-Berechtigung fehlt</string>
+    <string name="notification_blocked_settings">Benachrichtigungen lassen sich in den Android-Einstellungen erlauben.</string>
     <string name="notification_visibility">Android regelt, wann das Augensymbol sichtbar ist. Die Kachel funktioniert auch ohne Benachrichtigung.</string>
     <string name="notification_channel">StayOn-Sitzung</string>
     <string name="notification_title">Bildschirm bleibt eingeschaltet</string>

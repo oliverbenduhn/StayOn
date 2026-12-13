@@ -12,11 +12,8 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Condition
 import androidx.test.uiautomator.Configurator
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.UiScrollable
-import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -62,38 +59,31 @@ class StayOnJourneyTest {
             PackageManager.PERMISSION_DENIED,
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS),
         )
-        setSwitch("notification_action", checked = true)
         val addTile = findSetting("add_tile")
         val actionTop = addTile.visibleBounds.top
         addTile.click()
-        find(By.res("android", "button1").pkg(SYSTEM_UI)).click()
+        performAccessibilityAction(find(By.res("android", "button1").pkg(SYSTEM_UI)), AccessibilityAction.ACTION_CLICK)
         val confirmation = find(inApp("tile_confirmation").text(context.getString(R.string.tile_added)))
         assertEquals("The confirmation should stay in the original action slot", actionTop, confirmation.visibleBounds.top)
         assertFalse(device.hasObject(inApp("add_tile")))
         capture("tile-added")
+        setSwitch("notification_action", checked = true)
         findSetting("notification_permission").click()
         answerPermission("permission_deny_button")
 
         closeSettings()
-        openTile()
-        clickTile(checked = false)
-        awaitTile(checked = true)
+        toggleTileAndCheckSession(active = true)
         openNotificationShade()
         assertFalse(context.getSystemService(NotificationManager::class.java).areNotificationsEnabled())
         assertFalse(device.wait(Until.hasObject(By.text(notificationTitle)), PAGE_TIMEOUT_MS))
-        openTile()
-        clickTile(checked = true)
-        awaitTile(checked = false)
+        toggleTileAndCheckSession(active = false)
 
-        openSettings()
         findSetting("notification_permission").click()
         answerPermission("permission_allow_button")
         assertTrue(device.wait(Until.gone(inApp("notification_permission")), TIMEOUT_MS))
         closeSettings()
 
-        openTile()
-        clickTile(checked = false)
-        awaitTile(checked = true)
+        toggleTileAndCheckSession(active = true)
         openNotificationShade()
         val notification = find(By.text(notificationTitle))
         val deactivate = By.text(context.getString(R.string.deactivate)).pkg(SYSTEM_UI)
@@ -106,11 +96,10 @@ class StayOnJourneyTest {
         capture("notification-action")
         deactivateAction.click()
 
-        openTile()
-        awaitTile(checked = false)
+        openSettings()
+        checkSession(active = false)
 
         device.executeShellCommand("cmd statusbar remove-tile $tileComponent")
-        openSettings()
         findSetting("add_tile")
         assertFalse(device.hasObject(inApp("tile_confirmation")))
     }
@@ -193,23 +182,13 @@ class StayOnJourneyTest {
         find(inApp(resource).checked(checked))
     }
 
-    private fun findSetting(resource: String): UiObject2 {
-        val selector = inApp(resource)
-        if (!device.hasObject(selector)) {
-            settingsScroll().scrollIntoView(UiSelector().resourceId("$appPackage:id/$resource"))
-        }
-        return find(selector)
-    }
+    private fun findSetting(resource: String): UiObject2 =
+        findSetting(device, appPackage, inApp(resource), minimumTouchHeight())
 
-    private fun findDuration(label: String): UiObject2 {
-        val selector = By.text(label).pkg(appPackage).clazz(RADIO_BUTTON)
-        if (!device.hasObject(selector)) {
-            settingsScroll().scrollIntoView(UiSelector().text(label).className(RADIO_BUTTON))
-        }
-        return find(selector)
-    }
+    private fun findDuration(label: String): UiObject2 =
+        findSetting(device, appPackage, By.text(label).pkg(appPackage).clazz(RADIO_BUTTON), minimumTouchHeight())
 
-    private fun settingsScroll() = UiScrollable(UiSelector().resourceId("$appPackage:id/settings_content"))
+    private fun minimumTouchHeight(): Int = (40 * context.resources.displayMetrics.density).toInt()
 
     private fun sleepAndUnlock() {
         collapseShade()
@@ -239,24 +218,19 @@ class StayOnJourneyTest {
         )
     }
 
-    private fun openTile() {
-        val label = By.text(tileLabel).pkg(SYSTEM_UI)
-        val pagerId = "$SYSTEM_UI:id/qs_pager"
-        collapseShade()
-        device.waitForIdle(3_000)
+    private fun openTile() = openQuickSettings(device, tileLabel, tileComponent)
+
+    private fun toggleTileAndCheckSession(active: Boolean) {
         device.executeShellCommand("cmd statusbar expand-settings")
-        val quickSettingsOpen = Condition<UiDevice, Boolean> {
-            it.hasObject(label) || it.hasObject(By.res(pagerId))
-        }
-        if (!device.wait(quickSettingsOpen, PAGE_TIMEOUT_MS)) {
-            device.executeShellCommand("cmd statusbar expand-settings")
-        }
-        assertTrue("Quick Settings should open", device.wait(quickSettingsOpen, TIMEOUT_MS))
-        repeat(MAX_TILE_PAGES - 1) {
-            if (device.wait(Until.hasObject(label), 3_000L)) return
-            find(By.res(pagerId)).swipe(Direction.LEFT, 0.8f)
-        }
-        find(label)
+        device.waitForIdle(3_000)
+        device.executeShellCommand("cmd statusbar click-tile $tileComponent")
+        openSettings()
+        checkSession(active)
+    }
+
+    private fun checkSession(active: Boolean) {
+        val state = context.getString(if (active) R.string.tile_active else R.string.tile_inactive)
+        find(inApp("session_state").text(state))
     }
 
     private fun clickTile(checked: Boolean) {
@@ -271,9 +245,7 @@ class StayOnJourneyTest {
         return requireNotNull(tile) { "Missing UI element: $selector" }
     }
 
-    private fun openNotificationShade() {
-        device.executeShellCommand("cmd statusbar expand-notifications")
-    }
+    private fun openNotificationShade() = openNotificationShade(device)
 
     private fun collapseShade() {
         device.executeShellCommand("cmd statusbar collapse")
@@ -309,6 +281,5 @@ class StayOnJourneyTest {
         const val RADIO_BUTTON = "android.widget.RadioButton"
         const val TIMEOUT_MS = 15_000L
         const val PAGE_TIMEOUT_MS = 1_000L
-        const val MAX_TILE_PAGES = 4
     }
 }

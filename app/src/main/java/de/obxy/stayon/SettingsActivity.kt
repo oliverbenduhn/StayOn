@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -26,8 +27,16 @@ class SettingsActivity : Activity() {
     private lateinit var notificationAction: Switch
     private lateinit var sessionState: TextView
     private lateinit var sessionDetail: TextView
+    private lateinit var endSession: Button
     private val refreshSession = Runnable { showSession() }
     private val sessionListener: () -> Unit = { showSession() }
+    private var notificationPermissionGranted: Boolean? = null
+    private var notificationDialogShown: Boolean? = null
+    private val tilePresenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == StayOnSettings.KEY_TILE_ADDITION_CONFIRMED || key == StayOnSettings.KEY_TILE_PRESENCE_TRACKED) {
+            showTileConfirmation()
+        }
+    }
 
     @Suppress("DEPRECATION") // Older Android versions need explicit edge-to-edge opt-in.
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,6 +52,12 @@ class SettingsActivity : Activity() {
         }
         sessionState = findViewById(R.id.session_state)
         sessionDetail = findViewById(R.id.session_detail)
+        endSession = findViewById<Button>(R.id.end_session).apply {
+            setOnClickListener {
+                StayOnService.endActiveSession()
+                showSession()
+            }
+        }
         val addTileButton = findViewById<Button>(R.id.add_tile)
         addTileButton.setOnClickListener { addTile(addTileButton) }
 
@@ -64,12 +79,19 @@ class SettingsActivity : Activity() {
         }
 
         stopOnScreenOff = findViewById<Switch>(R.id.stop_on_screen_off).apply {
-            setOnClickListener { settings.stopOnScreenOff = isChecked }
+            isSaveEnabled = false
+            setOnCheckedChangeListener { _, checked ->
+                if (checked != settings.stopOnScreenOff) settings.stopOnScreenOff = checked
+            }
         }
         notificationAction = findViewById<Switch>(R.id.notification_action).apply {
-            setOnClickListener { settings.notificationAction = isChecked }
+            isSaveEnabled = false
+            setOnCheckedChangeListener { _, checked ->
+                if (checked != settings.notificationAction) settings.notificationAction = checked
+            }
         }
         findViewById<View>(R.id.notification_permission).setOnClickListener {
+            notificationDialogShown = false
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
         }
         findViewById<View>(R.id.notification_settings).setOnClickListener {
@@ -77,20 +99,20 @@ class SettingsActivity : Activity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        settings.preferences.registerOnSharedPreferenceChangeListener(tilePresenceListener)
+        showTileConfirmation()
+    }
+
     override fun onResume() {
         super.onResume()
         durationOptions.check(durationOptions.findViewWithTag<View>(settings.durationMinutes)?.id ?: View.NO_ID)
         stopOnScreenOff.isChecked = settings.stopOnScreenOff
         notificationAction.isChecked = settings.notificationAction
-        showTileConfirmation()
         refreshPermission()
         StayOnService.addSessionListener(sessionListener)
         showSession()
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) showTileConfirmation()
     }
 
     override fun onPause() {
@@ -99,14 +121,34 @@ class SettingsActivity : Activity() {
         super.onPause()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && notificationDialogShown != null) notificationDialogShown = true
+    }
+
+    override fun onStop() {
+        settings.preferences.unregisterOnSharedPreferenceChangeListener(tilePresenceListener)
+        super.onStop()
+    }
+
     @Suppress("DEPRECATION")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_NOTIFICATIONS) {
-            refreshPermission()
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-                StayOnService.refreshNotification()
+            val dialogShown = notificationDialogShown
+            notificationDialogShown = null
+            when (grantResults.firstOrNull()) {
+                PackageManager.PERMISSION_DENIED -> {
+                    // Closing the first dialog can also return DENIED without changing the permission.
+                    if (dialogShown == false ||
+                        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+                    ) {
+                        settings.notificationPermissionDenied = true
+                    }
+                }
+                PackageManager.PERMISSION_GRANTED -> settings.notificationPermissionDenied = false
             }
+            refreshPermission()
         }
     }
 
@@ -120,6 +162,7 @@ class SettingsActivity : Activity() {
         sessionDetail.removeCallbacks(refreshSession)
         val session = StayOnService.currentSession()
         val active = session != null
+        endSession.visibility = if (active) View.VISIBLE else View.GONE
         if (sessionState.isActivated != active) {
             sessionState.isActivated = active
             sessionState.setText(if (active) R.string.tile_active else R.string.tile_inactive)
@@ -148,9 +191,17 @@ class SettingsActivity : Activity() {
 
     private fun refreshPermission() {
         val granted = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        findViewById<TextView>(R.id.notification_status)
-            .setText(if (granted) R.string.notification_allowed else R.string.notification_blocked)
-        findViewById<View>(R.id.notification_permission).visibility = if (granted) View.GONE else View.VISIBLE
+        val useSettings = !granted && settings.notificationPermissionDenied &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+        val status = when {
+            granted -> R.string.notification_allowed
+            useSettings -> R.string.notification_blocked_settings
+            else -> R.string.notification_blocked
+        }
+        findViewById<TextView>(R.id.notification_status).setText(status)
+        findViewById<View>(R.id.notification_permission).visibility = if (granted || useSettings) View.GONE else View.VISIBLE
+        if (granted && notificationPermissionGranted == false) StayOnService.refreshNotification()
+        notificationPermissionGranted = granted
     }
 
     private fun addTile(button: Button) {
@@ -168,7 +219,6 @@ class SettingsActivity : Activity() {
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> {
                     settings.tileAdditionConfirmed = true
-                    showTileConfirmation()
                 }
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> Unit
                 else -> feedback.visibility = View.VISIBLE

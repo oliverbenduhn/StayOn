@@ -35,6 +35,6 @@ Das Skript prüft Signatur, Mindest-API und das Fehlen der Internetberechtigung.
 
 ## Ausliefern
 
-`./gradlew :app:assembleRelease` erzeugt eine unsignierte Release-APK. Die signierte APK wird über die [privaten GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) zur manuellen Installation verteilt. Für Folgeversionen gelten dieselbe Application ID, derselbe Release-Schlüssel und ein höherer `versionCode`. [Release-Ablauf](docs/operations.md#release-erstellen)
+`./gradlew :app:assembleRelease` erzeugt eine unsignierte Release-APK. Die signierte APK wird über die [GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) zur manuellen Installation verteilt. Für Folgeversionen gelten dieselbe Application ID, derselbe Release-Schlüssel und ein höherer `versionCode`. [Release-Ablauf](docs/operations.md#release-erstellen)
 
 [Projektdokumentation](docs/README.md) · [Einstieg für KI-Agenten](AGENTS.md)

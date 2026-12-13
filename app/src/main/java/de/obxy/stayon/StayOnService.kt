@@ -34,10 +34,10 @@ class StayOnService : Service() {
     private val expiry = Runnable { checkExpiry() }
     private val sessionEvents = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF && settings.stopOnScreenOff) {
-                endSession()
-            } else {
-                checkExpiry()
+            when {
+                intent.action == Intent.ACTION_SCREEN_OFF && settings.stopOnScreenOff -> endSession()
+                intent.action == Intent.ACTION_SCREEN_ON -> scheduleHandlerExpiry(expiryAt())
+                else -> checkExpiry()
             }
         }
     }
@@ -159,18 +159,25 @@ class StayOnService : Service() {
     }
 
     private fun scheduleExpiry() {
-        cancelExpiry()
-        val deadline = expiryAt() ?: return
+        alarms.cancel(expiryIntent())
+        val deadline = expiryAt()
+        scheduleHandlerExpiry(deadline)
+        if (deadline != null && startedAt != null) {
+            alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, expiryIntent())
+        }
+    }
+
+    private fun scheduleHandlerExpiry(deadline: Long?) {
+        handler.removeCallbacks(expiry)
+        if (deadline == null) return
         val remaining = deadline - SystemClock.elapsedRealtime()
         if (remaining <= 0) {
             endSession()
             return
         }
 
+        // Handler time excludes deep sleep. Rebase it on screen-on without replacing the alarm.
         handler.postDelayed(expiry, remaining)
-        // The handler runs while the screen is awake. Android can defer the alarm while the
-        // device is idle, so the screen-on receiver also checks the elapsed-time deadline.
-        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, expiryIntent())
     }
 
     private fun cancelExpiry() {

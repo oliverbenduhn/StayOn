@@ -8,8 +8,8 @@ StayOn verwendet den [Gradle Wrapper](../gradle/wrapper/gradle-wrapper.propertie
 | --- | --- |
 | `ANDROID_HOME` | SDK-Pfad für lokale Builds und die APK-Prüfung. Das Skript akzeptiert auch `ANDROID_SDK_ROOT` als Fallback. |
 | `sdk.dir` in `local.properties` | Alternativer SDK-Pfad für Gradle, den Android Studio beim Öffnen des Projekts einrichten kann. Die Datei ist lokal und wird vom APK-Prüfskript nicht gelesen. |
-| `stayOnVersionCode` | Optionale Gradle-Eigenschaft für den positiven Versionscode. Standard im Checkout ist `4`. |
-| `stayOnVersionName` | Optionale Gradle-Eigenschaft für die sichtbare Version. Standard im Checkout ist `1.1.1`. |
+| `stayOnVersionCode` | Optionale Gradle-Eigenschaft für den positiven Versionscode. Standard im Checkout ist `5`. |
+| `stayOnVersionName` | Optionale Gradle-Eigenschaft für die sichtbare Version. Standard im Checkout ist `1.1.2`. |
 
 Build, Lint, APK-Prüfung und Signierung werden lokal angestoßen. Im Checkout ist keine CI- oder Publishing-Pipeline konfiguriert. Auf dem Gerät läuft StayOn offline und benötigt keine Zugangsdaten zur Laufzeit.
 
@@ -31,15 +31,15 @@ STAYON_RELEASE_DIR="app/build/outputs/apk/release"
 "$STAYON_BUILD_TOOLS/apksigner" sign \
   --ks "/sicherer/pfad/stayon-release.jks" \
   --ks-key-alias "release-alias" \
-  --out "$STAYON_RELEASE_DIR/StayOn-1.1.1.apk" \
+  --out "$STAYON_RELEASE_DIR/StayOn-1.1.2.apk" \
   "$STAYON_RELEASE_DIR/app-release-unsigned.apk"
-scripts/check-apk.sh "$STAYON_RELEASE_DIR/StayOn-1.1.1.apk"
-"$STAYON_BUILD_TOOLS/apksigner" verify --print-certs "$STAYON_RELEASE_DIR/StayOn-1.1.1.apk"
+scripts/check-apk.sh "$STAYON_RELEASE_DIR/StayOn-1.1.2.apk"
+"$STAYON_BUILD_TOOLS/apksigner" verify --print-certs "$STAYON_RELEASE_DIR/StayOn-1.1.2.apk"
 ```
 
 Ersetze Keystore-Pfad und Alias durch die Werte des bestehenden Release-Schlüssels und gib das Passwort bei der Abfrage ein. Der private Schlüssel und seine Zugangsdaten gehören außerhalb des Repositorys. Prüfe den ausgegebenen SHA-256-Zertifikatfingerabdruck gegen die bisherige Release-APK. Das Skript prüft Signatur und Manifestmerkmale, der Zertifikatsvergleich prüft die Update-Kompatibilität. [Android-Dokumentation zu apksigner](https://developer.android.com/tools/apksigner), [Android-Regeln für Updates](https://developer.android.com/google/play/app-updates)
 
-Führe mit der signierten APK die [Geräteabnahme](specification.md#abnahme-der-fertigen-apk) durch. Lade die abgenommene APK als Asset in die [privaten GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) hoch. Wer die App installiert, lädt die APK dort mit Repository-Zugriff herunter und öffnet sie auf dem Android-Gerät. Falls Android danach fragt, erlaube der verwendeten Download- oder Datei-App, die APK zu installieren.
+Führe mit der signierten APK die [Geräteabnahme](specification.md#abnahme-der-fertigen-apk) durch. Lade die abgenommene APK als Asset in die [GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) hoch. Wer die App installiert, lädt die APK dort herunter und öffnet sie auf dem Android-Gerät. Falls Android danach fragt, erlaube der verwendeten Download- oder Datei-App, die APK zu installieren.
 
 ## Installation und Fehlerdiagnose
 

@@ -205,6 +205,47 @@ class StayOnServiceTest {
     }
 
     @Test
+    fun wakingBeforeDeadlineReschedulesTheHandlerEvenWhenTheAlarmIsDeferred() {
+        settings.durationMinutes = 15
+        settings.stopOnScreenOff = false
+        startSession()
+        val alarm = requireNotNull(alarms.peekNextScheduledAlarm())
+        val wakeLock = requireNotNull(ShadowPowerManager.getLatestWakeLock())
+        mainLooper.idleFor(Duration.ofMinutes(1))
+        changeScreenState(interactive = false)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(10))
+
+        changeScreenState(interactive = true)
+
+        assertEquals(alarm, alarms.peekNextScheduledAlarm())
+        mainLooper.idleFor(Duration.ofMinutes(4).minusMillis(1))
+        assertTrue(wakeLock.isHeld)
+        mainLooper.idleFor(Duration.ofMillis(1))
+        assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertFalse(wakeLock.isHeld)
+        assertNull(currentNotification())
+        assertNull(alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun settingsCanEndAnActiveSessionWithoutNotificationPermission() {
+        startSession()
+        val wakeLock = requireNotNull(ShadowPowerManager.getLatestWakeLock())
+
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val endSession = controller.get().findViewById<android.view.View>(R.id.end_session)
+            assertEquals(android.view.View.VISIBLE, endSession.visibility)
+            assertTrue(endSession.performClick())
+            mainLooper.idle()
+
+            assertEquals(android.view.View.GONE, endSession.visibility)
+            assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+            assertFalse(wakeLock.isHeld)
+            assertNull(currentNotification())
+        }
+    }
+
+    @Test
     fun notificationActionCanBeHiddenAndRestoredAndItsIntentStopsTheSession() {
         startSession()
         assertEquals(R.drawable.ic_eye, requireNotNull(currentNotification()).smallIcon.resId)

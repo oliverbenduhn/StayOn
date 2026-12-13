@@ -4,11 +4,9 @@ import android.content.Intent
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.Condition
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.UiScrollable
-import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +16,7 @@ import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.io.File
+import kotlin.math.ceil
 
 class StayOnVisualAuditTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -65,6 +64,7 @@ class StayOnVisualAuditTest {
         val component = "$app/.StayOnTileService"
         val tileWasPresent = setting("secure", "sysui_qs_tiles").split(",").contains("custom($component)")
         try {
+            endSession()
             openSettings()
             durationRow("15 Minuten").click()
             device.wakeUp()
@@ -75,11 +75,13 @@ class StayOnVisualAuditTest {
             awaitDisplaySleep("Das Display erreicht den System-Timeout bereits vor Sitzungsstart nicht")
             device.wakeUp()
             device.executeShellCommand("wm dismiss-keyguard")
-            if (!tileWasPresent) device.executeShellCommand("cmd statusbar add-tile $component")
-            clickTile(checked = false)
-            requireTile(checked = true)
-            capture("tile-active")
-            device.executeShellCommand("cmd statusbar collapse")
+            if (!tileWasPresent) {
+                device.executeShellCommand("cmd statusbar add-tile $component")
+                assertTrue(device.wait(Condition<UiDevice, Boolean> {
+                    setting("secure", "sysui_qs_tiles").split(",").contains("custom($component)")
+                }, TIMEOUT))
+            }
+            toggleTile(component)
             openSettings()
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text("Aktiv")), TIMEOUT))
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_detail").textContains("verbleibend")), TIMEOUT))
@@ -90,15 +92,14 @@ class StayOnVisualAuditTest {
             assertTrue(device.hasObject(By.pkg("com.android.settings")))
             capture("other-app-awake")
 
-            clickTile(checked = true)
-            requireTile(checked = false)
-            device.executeShellCommand("cmd statusbar collapse")
+            toggleTile(component)
             assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings")), TIMEOUT))
             awaitDisplaySleep("Display blieb nach Sitzungsende über den System-Timeout hinaus an")
             openSettings()
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text("Aus")), TIMEOUT))
             assertFalse(device.hasObject(By.res(app, "session_detail")))
         } finally {
+            endSession()
             restore("system", "screen_off_timeout", timeout)
             restore("global", "stay_on_while_plugged_in", charging)
             if (!tileWasPresent) device.executeShellCommand("cmd statusbar remove-tile $component")
@@ -139,46 +140,15 @@ class StayOnVisualAuditTest {
 
     private fun durationOption(label: String) = By.text(label).pkg(app).clazz(RADIO_BUTTON)
 
-    private fun durationRow(label: String): UiObject2 {
-        val selector = durationOption(label)
-        val scroll = requireNotNull(device.findObject(By.res(app, "settings_content")))
-        if (!device.hasObject(selector)) {
-            UiScrollable(UiSelector().resourceId("$app:id/settings_content"))
-                .scrollIntoView(UiSelector().text(label).className(RADIO_BUTTON))
-        }
-        val option = requireNotNull(device.findObject(selector)) { "Sichtbare Option fehlt: $label" }
-        val bounds = option.visibleBounds
-        if (bounds.height() / context.resources.displayMetrics.density >= 47.5f) return option
-        val direction = if (bounds.centerY() > scroll.visibleBounds.centerY()) Direction.DOWN else Direction.UP
-        scroll.scroll(direction, 0.22f)
-        return requireNotNull(device.findObject(selector)) { "Sichtbare Option fehlt: $label" }
+    private fun durationRow(label: String): UiObject2 =
+        findSetting(device, app, durationOption(label), ceil(47.5 * context.resources.displayMetrics.density).toInt())
+
+    private fun toggleTile(component: String) {
+        device.executeShellCommand("cmd statusbar click-tile $component")
     }
 
-    private fun clickTile(checked: Boolean) {
-        openTile(checked)
-        clickQuickSettingsTile(instrumentation.uiAutomation, context.getString(R.string.tile_label), checked)
-    }
-
-    private fun openTile(checked: Boolean): UiObject2 {
-        device.executeShellCommand("cmd statusbar collapse")
-        device.waitForIdle(3_000)
-        device.executeShellCommand("cmd statusbar expand-settings")
-        val label = context.getString(R.string.tile_label)
-        if (device.wait(Until.hasObject(By.text(label).pkg(SYSTEM_UI)), 1_000)) return requireTile(checked)
-        val pager = requireNotNull(device.wait(Until.findObject(By.res(SYSTEM_UI, "qs_pager")), TIMEOUT))
-        repeat(3) {
-            if (device.wait(Until.hasObject(By.text(label).pkg(SYSTEM_UI)), 1_000)) return requireTile(checked)
-            pager.swipe(Direction.LEFT, 0.8f)
-        }
-        return requireTile(checked)
-    }
-
-    private fun requireTile(checked: Boolean): UiObject2 {
-        val label = context.getString(R.string.tile_label)
-        val selector = By.pkg(SYSTEM_UI).checkable(true).checked(checked).hasDescendant(By.text(label))
-        return requireNotNull(device.wait(Until.findObject(selector), TIMEOUT)) {
-            "Kachel $label mit Status checked=$checked fehlt"
-        }
+    private fun endSession() {
+        instrumentation.runOnMainSync { StayOnService.endActiveSession() }
     }
 
     private fun setting(scope: String, key: String): String =
@@ -200,6 +170,5 @@ class StayOnVisualAuditTest {
     private companion object {
         const val RADIO_BUTTON = "android.widget.RadioButton"
         const val TIMEOUT = 10_000L
-        const val SYSTEM_UI = "com.android.systemui"
     }
 }

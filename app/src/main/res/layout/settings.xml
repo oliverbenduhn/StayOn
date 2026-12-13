@@ -50,6 +50,12 @@
                         style="@style/SheetText.Data"
                         android:layout_marginTop="4dp"
                         android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/end_session"
+                        style="@style/SheetText.Action"
+                        android:text="@string/end_session"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 

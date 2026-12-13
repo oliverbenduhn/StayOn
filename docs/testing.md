@@ -20,7 +20,7 @@ Der JVM-Testbericht liegt unter `app/build/reports/tests/testDebugUnitTest/index
 
 ## Android-System-UI
 
-Verwende einen dedizierten, entsperrten AOSP- oder Pixel-Testemulator ohne PIN. Der Lauf fügt die Kachel hinzu, ändert StayOn-Einstellungen und bedient die Benachrichtigungsberechtigung. Führe die Tests auf API 33 und einer neueren Android-Version aus. Verwende für die Freigabe zusätzlich das in der Spezifikation genannte Pixel 7 Pro.
+Verwende einen dedizierten, entsperrten AOSP- oder Pixel-Testemulator ohne PIN. Der Lauf fügt die Kachel hinzu, verschiebt sie auf die erste Seite der Schnelleinstellungen, ändert StayOn-Einstellungen und bedient die Benachrichtigungsberechtigung. Führe die Tests auf API 33 und einer neueren Android-Version aus. Verwende für die Freigabe zusätzlich das in der Spezifikation genannte Pixel 7 Pro.
 
 ```sh
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
@@ -32,9 +32,11 @@ adb -s "$serial" shell pm revoke de.obxy.stayon android.permission.POST_NOTIFICA
 adb -s "$serial" shell pm clear-permission-flags de.obxy.stayon android.permission.POST_NOTIFICATIONS user-set user-fixed
 adb -s "$serial" shell am instrument -w --no-window-animation -e class de.obxy.stayon.StayOnJourneyTest \
   de.obxy.stayon.test/androidx.test.runner.AndroidJUnitRunner
+adb -s "$serial" shell am instrument -w --no-window-animation -e class de.obxy.stayon.StayOnVisualAuditTest \
+  de.obxy.stayon.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-Ersetze `emulator-5554` durch die Seriennummer des gewünschten Testziels. Schließe vorher Android-Einrichtungshinweise. Die Berechtigungsbefehle setzen den Ausgangszustand für den Android-Dialog zurück. Der Runner meldet bei Erfolg `OK (3 tests)`. Bei einem Fehler helfen die gemeldeten Selektoren und die Ansicht auf dem Testgerät.
+Ersetze `emulator-5554` durch die Seriennummer des gewünschten Testziels. Schließe vorher Android-Einrichtungshinweise. Die Berechtigungsbefehle setzen den Ausgangszustand für den Android-Dialog zurück. Der Runner meldet bei Erfolg `OK (3 tests)` für die Bedienabläufe und `OK (2 tests)` für die visuellen Prüfungen einschließlich des Bildschirm-Timeouts. [Artefakte kopieren](qa-journeys.md#automatisierte-geräteabnahme)
 
 ## Bezug zur Geräteabnahme
 
