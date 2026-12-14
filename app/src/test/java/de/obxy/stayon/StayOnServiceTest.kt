@@ -62,7 +62,18 @@ class StayOnServiceTest {
     }
 
     @Test
-    fun currentSessionDistinguishesUnlimitedFromExpired() {
+    fun restoringLimitAfterSleepCountsFromOriginalStart() {
+        startSession()
+        assertNull(requireNotNull(StayOnService.currentSession()).remainingMillis)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(10))
+        settings.durationMinutes = 15
+        val session = requireNotNull(StayOnService.currentSession())
+        assertEquals(900_000L, session.totalMillis)
+        assertEquals(300_000L, session.remainingMillis)
+    }
+
+    @Test
+    fun expiredSessionHasNoDeadlineOrAlarm() {
         startSession()
         assertNull(requireNotNull(StayOnService.currentSession()).deadline)
         settings.durationMinutes = 15
@@ -72,6 +83,7 @@ class StayOnServiceTest {
         assertNull(alarms.peekNextScheduledAlarm())
         mainLooper.idle()
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertEquals(StayOnService.EndReason.EXPIRED, StayOnService.lastEndReason)
     }
 
     @Test
@@ -87,6 +99,7 @@ class StayOnServiceTest {
         assertNull(alarms.peekNextScheduledAlarm())
         assertNull(currentNotification())
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertEquals(StayOnService.EndReason.SYSTEM, StayOnService.lastEndReason)
     }
 
     @Test
@@ -123,6 +136,7 @@ class StayOnServiceTest {
         mainLooper.idle()
         assertEquals("Inaktiv", tile.qsTile.subtitle)
         assertEquals(R.drawable.ic_coffee_cold, tile.qsTile.icon.resId)
+        assertEquals(StayOnService.EndReason.TILE, StayOnService.lastEndReason)
     }
 
     @Test
@@ -148,6 +162,7 @@ class StayOnServiceTest {
         assertFalse(wakeLock.isHeld)
         assertNull(alarms.peekNextScheduledAlarm())
         assertNull(currentNotification())
+        assertEquals(StayOnService.EndReason.TILE, StayOnService.lastEndReason)
     }
 
     @Test
@@ -165,6 +180,7 @@ class StayOnServiceTest {
         mainLooper.idle()
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(alarms.peekNextScheduledAlarm())
+        assertEquals(StayOnService.EndReason.EXPIRED, StayOnService.lastEndReason)
     }
 
     @Test
@@ -183,6 +199,7 @@ class StayOnServiceTest {
         mainLooper.idle()
         assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
         assertTrue(requireNotNull(ShadowPowerManager.getLatestWakeLock()).isHeld)
+        assertNull(StayOnService.lastEndReason)
     }
 
     @Test
@@ -239,6 +256,7 @@ class StayOnServiceTest {
 
         assertNull(currentNotification())
         assertNull(alarms.peekNextScheduledAlarm())
+        assertEquals(StayOnService.EndReason.EXPIRED, StayOnService.lastEndReason)
     }
 
     @Test
@@ -278,6 +296,7 @@ class StayOnServiceTest {
 
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(currentNotification())
+        assertEquals(StayOnService.EndReason.SCREEN_OFF, StayOnService.lastEndReason)
     }
 
     @Test
@@ -345,6 +364,7 @@ class StayOnServiceTest {
             assertFalse(wakeLock.isHeld)
             assertNull(currentNotification())
         }
+        assertEquals(StayOnService.EndReason.APP, StayOnService.lastEndReason)
     }
 
     @Test
@@ -366,6 +386,7 @@ class StayOnServiceTest {
 
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(currentNotification())
+        assertEquals(StayOnService.EndReason.NOTIFICATION, StayOnService.lastEndReason)
     }
 
     @Test
@@ -381,6 +402,7 @@ class StayOnServiceTest {
         }
         assertEquals(expectedType, service.foregroundServiceType)
         assertTrue(requireNotNull(ShadowPowerManager.getLatestWakeLock()).isHeld)
+        assertNull(StayOnService.lastEndReason)
         assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
     }
 
@@ -393,6 +415,7 @@ class StayOnServiceTest {
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(ShadowPowerManager.getLatestWakeLock())
         assertNull(currentNotification())
+        assertEquals(StayOnService.EndReason.START_FAILED, StayOnService.lastEndReason)
     }
 
     private fun startSession() {
