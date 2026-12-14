@@ -13,9 +13,9 @@ StayOn verwendet den [Gradle Wrapper](../gradle/wrapper/gradle-wrapper.propertie
 
 Build, Lint, APK-Prüfung und Signierung werden lokal angestoßen. Im Checkout ist keine CI- oder Publishing-Pipeline konfiguriert. Auf dem Gerät läuft StayOn offline und benötigt keine Zugangsdaten zur Laufzeit.
 
-## Schriften aktualisieren
+## Schrift
 
-Die Originalschriften liegen in `scripts/fonts/`, die Lizenztexte in `app/src/main/assets/licenses/`. Die App enthält die verkleinerten Familien StayOn Sans, StayOn Serif und StayOn Mono. Nach Änderungen an Schriften oder Zeichensatz im Repository-Stamm mit FontTools 4.69.1 `python3 scripts/subset-fonts.py` ausführen und die erzeugten Dateien unter `app/src/main/res/font/` mit einchecken. Der Android-Build benötigt kein Python. Bei neuen Sprachen die Zeichenabdeckung und die Darstellung mit großer Schrift prüfen.
+StayOn verwendet die Systemschrift von Android. Bei neuen Sprachen die Zeichenabdeckung und die Darstellung mit bis zu 200 % Schriftgröße prüfen.
 
 ## Release erstellen
 
