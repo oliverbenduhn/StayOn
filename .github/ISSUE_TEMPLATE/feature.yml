@@ -1,0 +1,17 @@
+name: Improvement / Verbesserung
+description: Discuss an idea / Idee besprechen
+body:
+- type: textarea
+  id: environment
+  attributes:
+    label: StayOn version, device and Android / StayOn-Version, Gerät und Android
+    description: No personal data / Keine persönlichen Daten
+  validations:
+    required: true
+- type: textarea
+  id: details
+  attributes:
+    label: Problem, desired behavior and alternatives / Problem, Wunsch und Alternativen
+    description: No personal data / Keine persönlichen Daten
+  validations:
+    required: true

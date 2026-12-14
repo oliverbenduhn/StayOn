@@ -1,0 +1,17 @@
+name: Translation / Übersetzung
+description: Incorrect wording / Fehlerhafter Text
+body:
+- type: textarea
+  id: environment
+  attributes:
+    label: StayOn version, device and Android / StayOn-Version, Gerät und Android
+    description: No personal data / Keine persönlichen Daten
+  validations:
+    required: true
+- type: textarea
+  id: details
+  attributes:
+    label: Language, screen, current and suggested text / Sprache, Ansicht, bisheriger und neuer Text
+    description: No personal data / Keine persönlichen Daten
+  validations:
+    required: true

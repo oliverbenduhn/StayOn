@@ -1,0 +1,17 @@
+name: Bug report / Fehler melden
+description: Unexpected behavior / Unerwartetes Verhalten
+body:
+- type: textarea
+  id: environment
+  attributes:
+    label: StayOn version, device and Android / StayOn-Version, Gerät und Android
+    description: No personal data / Keine persönlichen Daten
+  validations:
+    required: true
+- type: textarea
+  id: details
+  attributes:
+    label: Steps, expected and actual behavior / Schritte, Erwartung und Ergebnis
+    description: No personal data / Keine persönlichen Daten
+  validations:
+    required: true
