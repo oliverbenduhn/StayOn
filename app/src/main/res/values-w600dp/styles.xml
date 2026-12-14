@@ -1,25 +1,5 @@
 <resources>
-    <dimen name="sheet_gutter">32dp</dimen>
-    <style name="Spread" parent="SpreadBase">
-        <item name="android:orientation">horizontal</item>
+    <style name="Sheet" parent="SheetBase">
+        <item name="android:layout_width">560dp</item>
     </style>
-
-    <style name="MarginColumn" parent="SheetColumn">
-        <item name="android:layout_width">216dp</item>
-        <item name="android:layout_marginEnd">32dp</item>
-    </style>
-
-    <style name="MainColumn" parent="SheetColumn">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_weight">1</item>
-    </style>
-
-    <style name="SheetText.MarginHeading" parent="SheetText.Heading">
-        <item name="android:fontVariationSettings">\'wght\' 500, \'opsz\' 28</item>
-        <item name="android:textSize">28sp</item>
-        <item name="android:lineHeight">32sp</item>
-    </style>
-    <dimen name="sheet_top_padding">24dp</dimen>
-    <dimen name="sheet_title_gap">24dp</dimen>
-    <dimen name="sheet_section_padding">20dp</dimen>
 </resources>
