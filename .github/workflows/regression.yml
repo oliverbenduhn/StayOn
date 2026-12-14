@@ -1,0 +1,140 @@
+name: StayOn regression
+"on":
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 1 * *'
+    - cron: '17 4 8,15,22 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      scope: ${{ steps.plan.outputs.scope }}
+      apis: ${{ steps.plan.outputs.apis }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - id: plan
+        name: Choose Android versions
+        env:
+          EVENT: ${{ github.event.schedule == '17 4 8,15,22 * *' && 'watch' || github.event_name }}
+        run: |
+          mkdir -p build
+          touch build/platforms
+          if [[ $EVENT == schedule || $EVENT == watch || $EVENT == workflow_dispatch || $GITHUB_REF == refs/tags/v* ]]; then
+            scripts/ci.py run build/platforms sdkmanager --list --channel=0
+          fi
+          scripts/ci.py plan "$EVENT" "$GITHUB_REF" < build/platforms >> "$GITHUB_OUTPUT"
+      - name: Check translations, privacy pages and tooling
+        if: steps.plan.outputs.scope != 'watch'
+        run: |
+          scripts/check-translations.py
+          python3 scripts/privacy-pages.py
+          git diff --exit-code -- docs/privacy/
+          python3 scripts/test_ci.py
+          python3 scripts/test_acceptance.py
+          if [[ -f scripts/test_draft.py ]]; then python3 scripts/test_draft.py; fi
+      - name: Build, lint, test, compare UI and check APK
+        if: steps.plan.outputs.scope != 'watch'
+        env:
+          FULL: ${{ steps.plan.outputs.scope == 'full' }}
+        run: |
+          scripts/ci.py run build/sdk.log sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0'
+          scripts/ci.py run build/gradle.log ./gradlew --max-workers=2 -PfullRegression="$FULL" \
+            :app:assembleDebug :app:assembleDebugAndroidTest :app:lintRelease :app:testDebugUnitTest
+          scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
+      - name: Transfer the tested APKs
+        if: steps.plan.outputs.scope != 'watch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debug-apks
+          path: app/build/outputs/apk/**/*.apk
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+      - name: Summarize host checks
+        if: always() && steps.plan.outputs.scope != 'watch'
+        run: scripts/ci.py summary host "${{ job.status }}" build/gradle.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain diagnostics and image comparisons
+        if: always() && steps.plan.outputs.scope != 'watch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-reports
+          path: |
+            build/*.log
+            app/build/reports/
+            app/build/test-results/testDebugUnitTest/*.xml
+          retention-days: 14
+          overwrite: true
+
+  device:
+    needs: host
+    if: needs.host.outputs.scope != 'watch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(needs.host.outputs.apis) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: debug-apks
+          path: app/build/outputs/apk
+      - name: Run Android regression
+        env:
+          API: ${{ matrix.api }}
+          SCOPE: ${{ needs.host.outputs.scope }}
+        run: |
+          sudo chown "$USER" /dev/kvm
+          scripts/ci.py run build/device.log scripts/ci-emulator.sh "$API" "$SCOPE"
+      - name: Summarize device checks
+        if: always()
+        env:
+          API: ${{ matrix.api }}
+        run: scripts/ci.py summary "$API" "${{ job.status }}" build/device.log >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-${{ matrix.api }}-reports
+          path: build/*.log
+          retention-days: 14
+          overwrite: true
+
+  result:
+    name: Regression result
+    runs-on: ubuntu-24.04
+    if: always() && github.event.repository.private == false
+    needs: [host, device]
+    timeout-minutes: 2
+    steps:
+      - name: Require all mandatory checks
+        env:
+          SCOPE: ${{ needs.host.outputs.scope }}
+          HOST: ${{ needs.host.result }}
+          DEVICE: ${{ needs.device.result }}
+        run: |
+          echo "Umfang $SCOPE · Host $HOST · Emulatoren $DEVICE" >> "$GITHUB_STEP_SUMMARY"
+          [[ $HOST == success ]]
+          if [[ $SCOPE == watch ]]; then
+            echo "Keine zusätzliche stabile Android-Hauptversion verfügbar." >> "$GITHUB_STEP_SUMMARY"
+          else
+            [[ $DEVICE == success && ( $SCOPE == full || $SCOPE == quick ) ]]
+          fi

@@ -1,0 +1,51 @@
+"""Regression workflow contracts, independent of GitHub and an Android device."""
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+
+class Workflow(unittest.TestCase):
+    def plan(self, event, ref, packages=""):
+        rows = subprocess.check_output(["scripts/ci.py", "plan", event, ref],
+                                       text=True, input=packages).splitlines()
+        values = dict(row.split("=", 1) for row in rows)
+        return values["scope"], json.loads(values["apis"])
+
+    def test_pull_requests_cover_both_service_branches(self):
+        self.assertEqual(self.plan("pull_request", "refs/pull/42/merge"), ("quick", [33, 37]))
+
+    def test_tag_covers_all_supported_majors_including_new_stable_images(self):
+        packages = """
+        platforms;android-37.2 | 2 | SDK
+        platforms;android-38.0 | 1 | SDK
+        platforms;android-39.0-beta1 | 1 | SDK
+        """
+        self.assertEqual(self.plan("push", "refs/tags/v2.0.0", packages),
+                         ("full", [33, 34, 35, 36, 37, 38]))
+
+
+    def test_only_transient_failures_are_retried_once(self):
+        for message, count in (("Connection reset", 2), ("failed assertion", 1)):
+            with tempfile.TemporaryDirectory() as work:
+                log = Path(work) / "attempts"
+                result = subprocess.run(["scripts/ci.py", "run", str(log), "sh", "-c",
+                                         f"echo '{message}'; exit 1"])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(log.read_text().count(message), count)
+
+
+    def test_device_summary_does_not_count_an_incomplete_test_as_passed(self):
+        with tempfile.TemporaryDirectory() as work:
+            log = Path(work) / "device.log"
+            log.write_text("RUN Example#works\nPASS Example#works\nRUN Example#broken\n")
+            summary = subprocess.check_output(["scripts/ci.py", "summary", "33", "failure", str(log)],
+                                              text=True)
+            self.assertIn("Example#works | bestanden", summary)
+            self.assertIn("Example#broken | fehlgeschlagen", summary)
+            self.assertIn("Android 13", summary)
+
+
+if __name__ == "__main__":
+    unittest.main()
