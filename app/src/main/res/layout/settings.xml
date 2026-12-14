@@ -67,6 +67,18 @@
             android:gravity="center"
             android:text="@string/tile_instructions" />
 
+        <Button
+            android:id="@+id/allow_notifications"
+            style="@style/SheetText.Action.Primary"
+            android:text="@string/notification_permission"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/skip_notifications"
+            style="@style/SheetText.Action"
+            android:text="@string/skip_notifications"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/tile_feedback"
             style="@style/SheetText.Note"
