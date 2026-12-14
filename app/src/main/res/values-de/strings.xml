@@ -3,7 +3,13 @@
     <string name="app_purpose">Dein Bildschirm bleibt an. Solange du willst.</string>
     <string name="session_label">StayOn-Sitzung</string>
     <string name="session_remaining">%1$s verbleibend</string>
-    <string name="session_last_minute">Letzte Minute</string>
+    <string name="session_expired">Zeit abgelaufen</string>
+    <string name="session_locked">Beim Sperren beendet</string>
+    <string name="session_tile">Über die Kachel beendet</string>
+    <string name="session_notification">Über die Benachrichtigung beendet</string>
+    <string name="session_app">In der App beendet</string>
+    <string name="session_system">Von Android beendet</string>
+    <string name="session_failed">StayOn konnte nicht starten. Entsperre dein Gerät und tippe erneut auf die Kachel.</string>
     <string name="end_session">StayOn-Sitzung beenden</string>
     <string name="tile_section">Kachel</string>
     <string name="tile_label">Bildschirm an</string>

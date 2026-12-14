@@ -11,15 +11,17 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
+import de.obxy.stayon.StayOnService.EndReason
 
 class SettingsActivity : Activity() {
     private val settings by lazy { StayOnSettings(this) }
@@ -28,6 +30,7 @@ class SettingsActivity : Activity() {
     private lateinit var notificationAction: Switch
     private lateinit var sessionState: TextView
     private lateinit var sessionDetail: TextView
+    private lateinit var sessionProgress: ProgressBar
     private lateinit var endSession: Button
     private val refreshSession = Runnable { showSession() }
     private val sessionListener: () -> Unit = { showSession() }
@@ -55,6 +58,16 @@ class SettingsActivity : Activity() {
         }
         sessionState = findViewById(R.id.session_state)
         sessionDetail = findViewById(R.id.session_detail)
+        sessionProgress = findViewById(R.id.session_progress)
+        // Provide the remaining time on demand. Only the status is a live region.
+        sessionDetail.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                if (sessionProgress.visibility == View.VISIBLE) {
+                    info.contentDescription = getString(R.string.session_remaining, sessionDetail.text)
+                }
+            }
+        }
         endSession = findViewById<Button>(R.id.end_session).apply {
             setOnClickListener { StayOnService.endActiveSession() }
         }
@@ -181,37 +194,45 @@ class SettingsActivity : Activity() {
         sessionDetail.removeCallbacks(refreshSession)
         val session = StayOnService.currentSession()
         val active = session != null
+        sessionProgress.visibility = if (session?.deadline != null) View.VISIBLE else View.GONE
         endSession.visibility = if (active) View.VISIBLE else View.GONE
-        if (sessionState.isActivated != active) {
-            sessionState.isActivated = active
-            sessionState.setText(if (active) R.string.tile_active else R.string.tile_inactive)
+        showTileConfirmation()
+        val reason = StayOnService.lastEndReason
+        val status = when (reason) {
+            EndReason.EXPIRED -> R.string.session_expired
+            EndReason.SCREEN_OFF -> R.string.session_locked
+            EndReason.TILE -> R.string.session_tile
+            EndReason.NOTIFICATION -> R.string.session_notification
+            EndReason.APP -> R.string.session_app
+            EndReason.SYSTEM -> R.string.session_system
+            EndReason.START_FAILED -> R.string.session_failed
+            null -> if (active) R.string.tile_active else null
         }
+        sessionState.isActivated = active
+        sessionState.visibility = if (status == null) View.GONE else View.VISIBLE
+        if (status != null && sessionState.text != getString(status)) sessionState.setText(status)
         if (session == null) {
             sessionDetail.visibility = View.GONE
             return
         }
         sessionDetail.visibility = View.VISIBLE
-        val deadline = session.deadline
-        if (deadline == null) {
+        val remaining = session.remainingMillis
+        if (remaining == null) {
             sessionDetail.setText(R.string.duration_unlimited)
             return
         }
 
-        showCountdown(deadline)
-    }
-
-    private fun showCountdown(deadline: Long) {
-        // Count a partial minute and refresh exactly when the displayed minute changes.
-        val remaining = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(1L)
-        val fullMinutes = (remaining - 1) / MILLIS_PER_MINUTE
-        val minutesRemaining = (fullMinutes + 1).toInt()
-        sessionDetail.text = if (minutesRemaining == 1) {
-            getString(R.string.session_last_minute)
+        val seconds = (remaining + 999) / 1000
+        val locale = resources.configuration.locales[0]
+        sessionDetail.text = if (seconds >= 3600) {
+            String.format(locale, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
         } else {
-            val minutes = resources.getQuantityString(R.plurals.duration_minutes, minutesRemaining, minutesRemaining)
-            getString(R.string.session_remaining, minutes)
+            String.format(locale, "%02d:%02d", seconds / 60, seconds % 60)
         }
-        sessionDetail.postDelayed(refreshSession, remaining - fullMinutes * MILLIS_PER_MINUTE)
+        sessionProgress.max = requireNotNull(session.totalMillis).toInt()
+        sessionProgress.progress = remaining.toInt()
+        // Count partial seconds up and realign after delayed frames or sleep.
+        sessionDetail.postDelayed(refreshSession, (remaining - 1).coerceAtLeast(0) % 1000 + 1)
     }
 
     private fun refreshPermission() {
@@ -259,6 +280,5 @@ class SettingsActivity : Activity() {
 
     companion object {
         private const val REQUEST_NOTIFICATIONS = 1
-        private const val MILLIS_PER_MINUTE = 60_000L
     }
 }

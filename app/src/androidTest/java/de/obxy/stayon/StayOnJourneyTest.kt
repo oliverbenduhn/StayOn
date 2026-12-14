@@ -97,7 +97,7 @@ class StayOnJourneyTest {
         deactivateAction.click()
 
         openSettings()
-        checkSession(active = false)
+        find(inApp("session_state").text(context.getString(R.string.session_notification)))
 
         device.executeShellCommand("cmd statusbar remove-tile $tileComponent")
         findSetting("add_tile")
@@ -229,7 +229,7 @@ class StayOnJourneyTest {
     }
 
     private fun checkSession(active: Boolean) {
-        val state = context.getString(if (active) R.string.tile_active else R.string.tile_inactive)
+        val state = context.getString(if (active) R.string.tile_active else R.string.session_tile)
         find(inApp("session_state").text(state))
     }
 

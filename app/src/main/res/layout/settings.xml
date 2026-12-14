@@ -37,7 +37,22 @@
         <TextView
             android:id="@+id/session_detail"
             style="@style/SheetText.Title"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="18sp"
+            android:autoSizeMaxTextSize="46sp"
+            android:autoSizeStepGranularity="1sp"
+            android:textSize="46sp"
+            android:maxLines="1"
             android:accessibilityHeading="false"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/session_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:progressTint="@color/accent"
+            android:importantForAccessibility="no"
             android:visibility="gone" />
 
         <Button
