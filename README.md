@@ -1,40 +1,57 @@
+<img src="docs/images/stayon.svg" alt="StayOn" width="112">
+
 # StayOn
 
-StayOn hält den Bildschirm auf Android 13 und neuer über App-Wechsel hinweg eingeschaltet. Die native Kotlin-App arbeitet offline. Die Kachel **Bildschirm an** in den Schnelleinstellungen startet und beendet eine StayOn-Sitzung.
+**Your screen stays on. As long as you want.** Keep a recipe, map or checklist in sight with one tap in Android Quick Settings. Your normal screen timeout stays unchanged.
 
-## Lokal bauen und starten
+[Deutsch](README.de.md) · [Download the free signed APK](https://github.com/oliverbenduhn/StayOn/releases/latest) · [Release notes](https://github.com/oliverbenduhn/StayOn/releases)
 
-Vorausgesetzt sind JDK 17 und ein Android SDK mit **Android SDK Platform 36**, **Android SDK Build-Tools 36.0.0** und **Android SDK Platform-Tools**. Installiere diese Pakete über den SDK Manager in Android Studio oder mit `sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"`. Der Gradle Wrapper lädt Gradle und die Build-Abhängigkeiten bei Bedarf.
+GitHub Releases is the only official download source. This guide previews 2.0. Check the version on the release page before installing.
 
-Führe die folgenden Befehle im **Repository-Stamm** aus. Setze `ANDROID_HOME` auf den tatsächlichen SDK-Pfad. Für `adb` muss ein Android-Emulator ab API 33 laufen oder ein Gerät mit aktiviertem und autorisiertem USB- oder WLAN-Debugging verbunden sein.
+## Screenshots
+
+<img src="docs/images/en-first.png" width="260" alt="Adding the Quick Settings tile"> <img src="docs/images/en-active.png" width="260" alt="Active session with a button to end it">
+
+StayOn 2.0 development build on an Android 13 emulator.
+
+## Start a session
+
+1. Open StayOn, tap **Add tile** and confirm in Android. You can also add **Keep screen on** by editing Quick Settings.
+2. Choose **Allow notifications** or **Skip**. The tile works either way.
+3. Swipe down twice from the top and tap **Keep screen on**. Steam above the cup means the session is active, even in another app.
+4. Tap the tile again or choose **End StayOn session** in the app. You can also use **Turn off** in the notification if enabled.
+
+**Maximum duration** defaults to **Unlimited**. Choose 15, 30 or 60 minutes or 2 hours to see a countdown. Changing the limit counts from the original start. For example, switching to 15 minutes after 10 minutes leaves 5 minutes.
+
+The power button still turns the screen off. **Turn off when locked** ends the session by default. If you disable this setting, the timer keeps running while the screen is off.
+
+## Privacy and permissions
+
+StayOn works offline without internet permission, an account, ads or tracking. Settings stay on the device. A foreground service and wake lock keep the display on across apps. It may dim and use more battery. Notifications are optional. Read [Privacy](docs/privacy/index.html) or open **Privacy** at the bottom of the app.
+
+## Compatibility and installation
+
+Android 13 or later is required. Android controls the app language, with English as the fallback and German available. Check [device acceptance criteria](docs/specification.md#abnahme-der-fertigen-apk) for planned coverage.
+
+Download the APK from the release assets, open it and follow Android’s prompts. Android may ask you to allow installation from the app that opened the file. To keep settings, install the update over the official version. A session does not resume after an update or restart.
+
+## Build and run locally
+
+Use JDK 17, Android SDK Platform 36, Build-Tools 36.0.0 and Platform-Tools. Connect a dedicated emulator or a device with debugging authorized. Debug builds use a different key, so keep them separate from release installations. From the repository root, adjust the SDK path and run the following commands.
 
 ```sh
-export ANDROID_HOME="/pfad/zum/Android/Sdk"
+export ANDROID_HOME="/path/to/Android/Sdk"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
-
 ./gradlew :app:assembleDebug
 adb devices
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n de.obxy.stayon/.SettingsActivity
 ```
 
-Der Start meldet `Status: ok` und auf dem Gerät erscheint die StayOn-Einstellungsseite. Sind mehrere Ziele verbunden, wähle für Installation und Start mit `adb -s <Seriennummer>` das gewünschte Ziel aus. Unter Windows steht `gradlew.bat` als Wrapper bereit. Bei einem Konflikt mit einer installierten Release-APK verwende ein separates Testgerät oder einen Emulator. [Signaturen und Installationsfehler](docs/operations.md#installation-und-fehlerdiagnose)
+With multiple devices, use `adb -s SERIAL` for install and launch. See [testing](docs/testing.md), [release builds](docs/operations.md#release-erstellen) and [project documentation](docs/README.md).
 
-Wähle in StayOn **Kachel hinzufügen** oder füge **Bildschirm an** beim Bearbeiten der Schnelleinstellungen hinzu. Beim Antippen wechselt die Kachel von **Inaktiv** (Tasse ohne Dampf) auf **Aktiv** (dampfende Tasse). Ein weiterer Tipp beendet die Sitzung. Die maximale Einschaltdauer, das Sitzungsende beim Sperren und die Aktion **Deaktivieren** sind auf der Einstellungsseite konfigurierbar.
+## Contributions and license
 
-## Prüfen
+[Contributing](CONTRIBUTING.md) · [Private security reports](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
-Führe im Repository-Stamm die JVM-Tests, Android Lint und die APK-Prüfung aus.
-
-```sh
-./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintRelease
-scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
-```
-
-Das Skript prüft Signatur, Mindest-API und das Fehlen der Internetberechtigung. Die [Teststrategie](docs/testing.md) beschreibt die automatisierten Android-Tests und die ergänzende [Geräteabnahme](docs/specification.md#abnahme-der-fertigen-apk).
-
-## Ausliefern
-
-`./gradlew :app:assembleRelease` erzeugt eine unsignierte Release-APK. Die signierte APK wird über die [GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) zur manuellen Installation verteilt. Für Folgeversionen gelten dieselbe Application ID, derselbe Release-Schlüssel und ein höherer `versionCode`. [Release-Ablauf](docs/operations.md#release-erstellen)
-
-[Roadmap für StayOn 2.0](docs/roadmap.md) · [Projektdokumentation](docs/README.md) · [Einstieg für KI-Agenten](AGENTS.md)
+Original code, documentation and translations use [Apache 2.0](LICENSE). The cup, icons, logo and screenshots have [separate artwork terms](GRAPHICS.md). Use your own name and artwork for independent public builds.
