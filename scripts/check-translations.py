@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Check all shipped translations, including plurals not covered by lint."""
+"""Check shipped and staged translations, including plurals not covered by lint."""
 from collections import Counter
 from pathlib import Path
 import re
 import sys
 import xml.etree.ElementTree as ET
 
-RES = Path(__file__).resolve().parents[1] / "app/src/main/res"
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / "app/src/main/res"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
@@ -31,9 +32,15 @@ def check():
     languages = {node.attrib[ANDROID + "name"] for node in ET.parse(RES / "xml/locales_config.xml").getroot()}
     for missing in {"en", "de"} - languages:
         yield f"{missing}: required language not offered"
-    for language in languages:
+    pending = {"es", "fr", "it", "pt-BR"} - languages
+    drafts = ROOT / "translations"
+    for language in languages | pending:
         directory = "values" if language == "en" else "values-" + language.replace("-", "-r")
-        translated = messages(RES / directory)
+        if language in pending and (RES / directory).exists():
+            yield f"{language}: unapproved translation in app resources"
+        if language in languages and (drafts / directory).exists():
+            yield f"{language}: offered while still in review"
+        translated = messages((drafts if language in pending else RES) / directory)
         for key in translated.keys() ^ source.keys():
             yield f"{language}: inconsistent keys {key}"
         for key in translated.keys() & source.keys():
