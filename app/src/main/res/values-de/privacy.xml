@@ -1,0 +1,4 @@
+<resources>
+    <string name="privacy">Datenschutz</string>
+    <string name="privacy_notice">StayOn arbeitet offline. Keine Internetberechtigung, kein Konto, keine Werbung, kein Tracking und keine Nutzungsanalyse. Die App übermittelt keine Daten.\n\nStayOn speichert Einstellungen, Kacheleinrichtung und Benachrichtigungsentscheidungen auf diesem Gerät, bis du die App-Daten löschst oder die App deinstallierst. Der Sitzungsstatus bleibt im Arbeitsspeicher. Android verwaltet die Systemberechtigungen.\n\nEin Vordergrunddienst und ein WakeLock halten den Bildschirm während der Sitzung auch beim App-Wechsel wach. Er darf dimmen. Längeres Wachhalten kann den Akkuverbrauch erhöhen.\n\nBenachrichtigungen sind freiwillig. Sie zeigen die laufende Sitzung und können eine Aktion zum Beenden enthalten. Die Kachel funktioniert auch ohne Benachrichtigung.\n\nHerausgeber und Kontakt: Oliver Benduhn · github.com/oliverbenduhn/StayOn/issues</string>
+</resources>
