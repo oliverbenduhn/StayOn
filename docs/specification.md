@@ -1,6 +1,6 @@
 # StayOn-Spezifikation
 
-StayOn ist eine kleine native Kotlin-App für Android 13 (API 33) und neuer. Sie hält das Display über App-Wechsel hinweg eingeschaltet. Die deutschsprachige App arbeitet offline, ohne Internetberechtigung, Werbung, Konto oder Telemetrie. Installation und Bedienung erfolgen ohne Root, ADB oder Play Store.
+StayOn ist eine kleine native Kotlin-App für Android 13 (API 33) und neuer. Sie hält das Display über App-Wechsel hinweg eingeschaltet. Android steuert die App-Sprache. Englisch ist die Rückfallsprache, Deutsch ist vollständig enthalten. Die App arbeitet offline, ohne Internetberechtigung, Werbung, Konto oder Telemetrie. Installation und Bedienung erfolgen ohne Root, ADB oder Play Store.
 
 ## Bedienung
 

@@ -1,5 +1,6 @@
 package de.obxy.stayon
 
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -26,6 +27,11 @@ class StayOnTileService : TileService() {
         updateTile()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (listeningService === this) updateTile()
+    }
+
     override fun onStopListening() {
         if (listeningService === this) listeningService = null
         super.onStopListening()
@@ -38,16 +44,18 @@ class StayOnTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (StayOnService.endActiveSession()) return
+        if (StayOnService.endActiveSession(StayOnService.EndReason.TILE)) return
 
         try {
             // Taps before the service starts can queue up. Resolve each toggle when it is delivered.
             startForegroundService(StayOnService.toggleIntent(this))
         } catch (problem: IllegalStateException) {
             Log.w(TAG, "Unable to start StayOn from the tile", problem)
+            StayOnService.reportStartFailure()
             updateTile()
         } catch (problem: SecurityException) {
             Log.w(TAG, "Android rejected the StayOn tile start", problem)
+            StayOnService.reportStartFailure()
             updateTile()
         }
     }

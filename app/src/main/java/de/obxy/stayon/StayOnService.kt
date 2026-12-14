@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -22,6 +23,8 @@ import android.os.SystemClock
 import android.util.Log
 
 class StayOnService : Service() {
+    internal enum class EndReason { EXPIRED, SCREEN_OFF, TILE, NOTIFICATION, APP, SYSTEM, START_FAILED }
+
     private val handler = Handler(Looper.getMainLooper())
     private val settings by lazy { StayOnSettings(this) }
     private val power by lazy { getSystemService(PowerManager::class.java) }
@@ -30,12 +33,13 @@ class StayOnService : Service() {
     private var startedAt: Long? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var foreground = false
+    private var notificationLocales = android.os.LocaleList.getEmptyLocaleList()
 
     private val expiry = Runnable { checkExpiry() }
     private val sessionEvents = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when {
-                intent.action == Intent.ACTION_SCREEN_OFF && settings.stopOnScreenOff -> endSession()
+                intent.action == Intent.ACTION_SCREEN_OFF && settings.stopOnScreenOff -> endSession(EndReason.SCREEN_OFF)
                 intent.action == Intent.ACTION_SCREEN_ON -> scheduleHandlerExpiry(expiryAt())
                 else -> checkExpiry()
             }
@@ -50,7 +54,7 @@ class StayOnService : Service() {
             }
             StayOnSettings.KEY_NOTIFICATION_ACTION -> updateNotification()
             StayOnSettings.KEY_STOP_ON_SCREEN_OFF ->
-                if (settings.stopOnScreenOff && !power.isInteractive) endSession()
+                if (settings.stopOnScreenOff && !power.isInteractive) endSession(EndReason.SCREEN_OFF)
         }
     }
 
@@ -66,9 +70,9 @@ class StayOnService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> endSession()
+            ACTION_STOP -> endSession(EndReason.NOTIFICATION)
             ACTION_TOGGLE -> {
-                if (startedAt == null) startSession() else endSession()
+                if (startedAt == null) startSession() else endSession(EndReason.TILE)
             }
             else -> stopSelf()
         }
@@ -82,10 +86,8 @@ class StayOnService : Service() {
     private fun startSession() {
         if (startedAt != null) return
 
-        notifications.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
-        )
         try {
+            createNotificationChannel()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
@@ -98,18 +100,19 @@ class StayOnService : Service() {
             }
         } catch (problem: SecurityException) {
             Log.w(TAG, "Android rejected the foreground session", problem)
-            endSession()
+            endSession(EndReason.START_FAILED)
             return
         } catch (problem: IllegalStateException) {
             Log.w(TAG, "Unable to start the foreground session", problem)
-            endSession()
+            endSession(EndReason.START_FAILED)
             return
         }
 
+        lastEndReason = null
         startedAt = SystemClock.elapsedRealtime()
         activeService = this
         if (!power.isInteractive && settings.stopOnScreenOff) {
-            endSession()
+            endSession(EndReason.SCREEN_OFF)
             return
         }
         scheduleExpiry()
@@ -122,12 +125,13 @@ class StayOnService : Service() {
         if (startedAt != null) handler.post { notifySessionListeners() }
     }
 
-    private fun endSession() {
-        clearSession()
+    private fun endSession(reason: EndReason) {
+        if (startedAt != null || reason == EndReason.START_FAILED) clearSession(reason)
         stopSelf()
     }
 
-    private fun clearSession() {
+    private fun clearSession(reason: EndReason) {
+        lastEndReason = reason
         cancelExpiry()
         startedAt = null
         wakeLock?.let { if (it.isHeld) it.release() }
@@ -141,7 +145,7 @@ class StayOnService : Service() {
         // isActive() can expire the session during a tile update. Refresh on the next loop turn.
         handler.post {
             StayOnTileService.refresh()
-            if (wasActive) notifySessionListeners()
+            notifySessionListeners()
         }
     }
 
@@ -149,7 +153,7 @@ class StayOnService : Service() {
         settings.preferences.unregisterOnSharedPreferenceChangeListener(preferenceChanges)
         unregisterReceiver(sessionEvents)
         // A regular stop already cleared the session before stopSelf().
-        if (startedAt != null) clearSession()
+        if (startedAt != null) clearSession(EndReason.SYSTEM)
         super.onDestroy()
     }
 
@@ -161,7 +165,7 @@ class StayOnService : Service() {
     private fun checkExpiry(): Long? {
         val deadline = expiryAt() ?: return null
         if (SystemClock.elapsedRealtime() < deadline) return deadline
-        endSession()
+        endSession(EndReason.EXPIRED)
         return null
     }
 
@@ -179,7 +183,7 @@ class StayOnService : Service() {
         if (deadline == null) return
         val remaining = deadline - SystemClock.elapsedRealtime()
         if (remaining <= 0) {
-            endSession()
+            endSession(EndReason.EXPIRED)
             return
         }
 
@@ -195,6 +199,21 @@ class StayOnService : Service() {
     private fun expiryIntent(): PendingIntent = PendingIntent.getBroadcast(
         this, 0, Intent(ACTION_EXPIRY).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE
     )
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (foreground && notificationLocales != newConfig.locales) {
+            createNotificationChannel()
+            updateNotification()
+        }
+    }
+
+    private fun createNotificationChannel() {
+        notificationLocales = resources.configuration.locales
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
+        )
+    }
 
     private fun buildNotification(): Notification {
         val openSettings = PendingIntent.getActivity(
@@ -225,10 +244,6 @@ class StayOnService : Service() {
         }
     }
 
-    private fun notifySessionListeners() {
-        sessionListeners.toList().forEach { listener -> listener() }
-    }
-
     companion object {
         private const val TAG = "StayOnService"
         private const val CHANNEL_ID = "session"
@@ -239,9 +254,17 @@ class StayOnService : Service() {
 
         // Activity, tile and service use the app process and Android's main thread.
         private var activeService: StayOnService? = null
+        internal var lastEndReason: EndReason? = null
+            private set
         private val sessionListeners = mutableSetOf<() -> Unit>()
 
-        internal data class Session(val deadline: Long?)
+        internal data class Session(val deadline: Long?, val totalMillis: Long?) {
+            val remainingMillis = deadline?.let { (it - SystemClock.elapsedRealtime()).coerceAtLeast(0L) }
+        }
+
+        private fun notifySessionListeners() {
+            sessionListeners.toList().forEach { listener -> listener() }
+        }
 
         internal fun addSessionListener(listener: () -> Unit) {
             sessionListeners.add(listener)
@@ -264,10 +287,18 @@ class StayOnService : Service() {
 
         internal fun isActive(): Boolean = withActiveSession { _, _ -> true } ?: false
 
-        internal fun currentSession(): Session? = withActiveSession { _, deadline -> Session(deadline) }
+        internal fun currentSession(): Session? = withActiveSession { service, deadline ->
+            Session(deadline, deadline?.minus(requireNotNull(service.startedAt)))
+        }
 
-        internal fun endActiveSession(): Boolean = withActiveSession { service, _ ->
-            service.endSession()
+        internal fun reportStartFailure() {
+            if (activeService != null) return
+            lastEndReason = EndReason.START_FAILED
+            notifySessionListeners()
+        }
+
+        internal fun endActiveSession(reason: EndReason = EndReason.APP): Boolean = withActiveSession { service, _ ->
+            service.endSession(reason)
             true
         } ?: false
 

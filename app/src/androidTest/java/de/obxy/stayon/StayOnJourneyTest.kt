@@ -107,19 +107,19 @@ class StayOnJourneyTest {
     @Test
     fun maximumDurationAndSwitchesPersistAfterClosingSettings() {
         openSettings()
-        selectDuration("Unbegrenzt")
+        selectDuration(context.getString(R.string.duration_unlimited))
         setSwitch("stop_on_screen_off", checked = true)
         setSwitch("notification_action", checked = true)
-        listOf("Unbegrenzt", "15 Minuten", "30 Minuten", "60 Minuten", "2 Stunden").forEach {
+        context.durationLabels().forEach {
             findDuration(it)
         }
-        selectDuration("30 Minuten")
+        selectDuration(context.resources.getQuantityString(R.plurals.duration_minutes, 30, 30))
         setSwitch("stop_on_screen_off", checked = false)
         setSwitch("notification_action", checked = false)
         closeSettings()
 
         openSettings()
-        assertTrue(findDuration("30 Minuten").isChecked)
+        assertTrue(findDuration(context.resources.getQuantityString(R.plurals.duration_minutes, 30, 30)).isChecked)
         assertFalse(findSetting("stop_on_screen_off").isChecked)
         findSetting("notification_action")
         find(inApp("notification_action").checked(false))
@@ -283,3 +283,11 @@ class StayOnJourneyTest {
         const val PAGE_TIMEOUT_MS = 1_000L
     }
 }
+
+internal fun Context.durationLabels() = listOf(
+    getString(R.string.duration_unlimited),
+    resources.getQuantityString(R.plurals.duration_minutes, 15, 15),
+    resources.getQuantityString(R.plurals.duration_minutes, 30, 30),
+    resources.getQuantityString(R.plurals.duration_minutes, 60, 60),
+    getString(R.string.duration_hours),
+)
