@@ -1,5 +1,6 @@
 package de.obxy.stayon
 
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -24,6 +25,11 @@ class StayOnTileService : TileService() {
         }
         listeningService = this
         updateTile()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (listeningService === this) updateTile()
     }
 
     override fun onStopListening() {
