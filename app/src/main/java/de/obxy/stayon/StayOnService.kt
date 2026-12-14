@@ -291,6 +291,10 @@ class StayOnService : Service() {
             Session(deadline, deadline?.minus(requireNotNull(service.startedAt)))
         }
 
+        internal fun dismissEndReason() {
+            lastEndReason = null
+        }
+
         internal fun reportStartFailure() {
             if (activeService != null) return
             lastEndReason = EndReason.START_FAILED
