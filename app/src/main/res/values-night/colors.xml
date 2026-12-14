@@ -1,9 +1,9 @@
 <resources>
-    <color name="paper">#201B19</color>
-    <color name="margin_paper">#2D2521</color>
-    <color name="ink">#F4E9D7</color>
-    <color name="secondary_ink">#C8B9A7</color>
-    <color name="rule">#8F7D6E</color>
-    <color name="accent">#FFADB1</color>
-    <color name="touch_ink">#24FFADB1</color>
+    <color name="paper">#0D1528</color>
+    <color name="margin_paper">#182643</color>
+    <color name="ink">#EDF3FF</color>
+    <color name="secondary_ink">#C3D0EC</color>
+    <color name="rule">#3F5178</color>
+    <color name="accent">#92BAFF</color>
+    <color name="touch_ink">#2092BAFF</color>
 </resources>

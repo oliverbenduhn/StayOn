@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">StayOn</string>
+    <string name="app_purpose">Dein Bildschirm bleibt an. Solange du willst.</string>
+    <string name="session_label">StayOn-Sitzung</string>
+    <string name="session_remaining">%1$s verbleibend</string>
+    <string name="session_last_minute">Letzte Minute</string>
+    <string name="end_session">StayOn-Sitzung beenden</string>
+    <string name="tile_section">Kachel</string>
+    <string name="tile_label">Bildschirm an</string>
+    <string name="tile_active">Aktiv</string>
+    <string name="tile_inactive">Inaktiv</string>
+    <string name="add_tile">Kachel hinzufügen</string>
+    <string name="tile_instructions">In den Schnelleinstellungen startet und beendet „Bildschirm an“ die StayOn-Sitzung.</string>
+    <string name="tile_added">Kachel hinzugefügt</string>
+    <string name="tile_add_error">Füge „Bildschirm an“ beim Bearbeiten der Schnelleinstellungen hinzu.</string>
+    <string name="rules_section">Sitzungs&#173;regeln</string>
+    <string name="duration">Maximale Einschaltdauer</string>
+    <string name="duration_explanation">Die Zeit zählt ab Sitzungsstart. Ist die gewählte Grenze schon erreicht, endet die laufende Sitzung sofort.</string>
+    <string name="duration_unlimited">Unbegrenzt</string>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
+    <string name="duration_hours">2 Stunden</string>
+    <string name="stop_on_screen_off">Beim Sperren deaktivieren</string>
+    <string name="stop_on_screen_off_explanation">Wenn der Schalter aus ist, läuft die Sitzung beim Sperren weiter. Eine Zeitgrenze gilt auch bei ausgeschaltetem Bildschirm.</string>
+    <string name="notifications_section">Benach&#173;richtigung</string>
+    <string name="notification_action">Über Benachrichtigung deaktivieren</string>
+    <string name="notification_action_explanation">Zeigt die Aktion „Deaktivieren“ in der StayOn-Benachrichtigung.</string>
+    <string name="notification_permission">Benachrichtigungen erlauben</string>
+    <string name="notification_settings">Android-Einstellungen öffnen</string>
+    <string name="notification_allowed">Android-Berechtigung erteilt</string>
+    <string name="notification_blocked">Android-Berechtigung fehlt</string>
+    <string name="notification_blocked_settings">Benachrichtigungen lassen sich in den Android-Einstellungen erlauben.</string>
+    <string name="notification_visibility">Android regelt, wann die dampfende Tasse sichtbar ist. Die Kachel funktioniert auch ohne Benachrichtigung.</string>
+    <string name="notification_channel">StayOn-Sitzung</string>
+    <string name="notification_title">Bildschirm bleibt eingeschaltet</string>
+    <string name="deactivate">Deaktivieren</string>
+</resources>

@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -30,6 +31,7 @@ class StayOnService : Service() {
     private var startedAt: Long? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var foreground = false
+    private var notificationLocales = android.os.LocaleList.getEmptyLocaleList()
 
     private val expiry = Runnable { checkExpiry() }
     private val sessionEvents = object : BroadcastReceiver() {
@@ -82,9 +84,7 @@ class StayOnService : Service() {
     private fun startSession() {
         if (startedAt != null) return
 
-        notifications.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
-        )
+        createNotificationChannel()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -195,6 +195,21 @@ class StayOnService : Service() {
     private fun expiryIntent(): PendingIntent = PendingIntent.getBroadcast(
         this, 0, Intent(ACTION_EXPIRY).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE
     )
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (foreground && notificationLocales != newConfig.locales) {
+            createNotificationChannel()
+            updateNotification()
+        }
+    }
+
+    private fun createNotificationChannel() {
+        notificationLocales = resources.configuration.locales
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
+        )
+    }
 
     private fun buildNotification(): Notification {
         val openSettings = PendingIntent.getActivity(
