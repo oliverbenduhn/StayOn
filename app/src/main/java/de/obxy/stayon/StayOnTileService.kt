@@ -1,6 +1,10 @@
 package de.obxy.stayon
 
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.PendingIntent
+import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -48,7 +52,14 @@ class StayOnTileService : TileService() {
 
         try {
             // Taps before the service starts can queue up. Resolve each toggle when it is delivered.
-            startForegroundService(StayOnService.toggleIntent(this))
+            try {
+                startForegroundService(StayOnService.toggleIntent(this))
+            } catch (denied: ForegroundServiceStartNotAllowedException) {
+                if (Build.VERSION.SDK_INT != Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw denied
+                val launch = Intent(this, TileLaunchActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                startActivityAndCollapse(PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE))
+            }
         } catch (problem: IllegalStateException) {
             Log.w(TAG, "Unable to start StayOn from the tile", problem)
             StayOnService.reportStartFailure()

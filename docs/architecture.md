@@ -39,6 +39,8 @@ sequenceDiagram
 
 Der Kachelklick beendet eine aktive Sitzung direkt. Mehrere Klicks vor dem asynchronen Dienststart können mehrere `ACTION_TOGGLE`-Intents einreihen. Bei deren Verarbeitung entscheidet `onStartCommand` anhand von `startedAt`, ob die Sitzung startet oder endet. `clearSession()` entfernt Timer und Alarm, gibt den WakeLock frei, entfernt die Foreground-Benachrichtigung und leert den Sitzungszustand. Die Kachelaktualisierung folgt danach über den Handler, da bereits die Zustandsabfrage ein Sitzungsende auslösen kann.
 
+Unter Android 14 kann Android trotz Kachelklick den direkten Aufruf von `startForegroundService()` mit `ForegroundServiceStartNotAllowedException` ablehnen. Nur in diesem Fall schließt `startActivityAndCollapse()` die Schnelleinstellungen und öffnet über einen unveränderlichen `PendingIntent` die appinterne `TileLaunchActivity`. Sie reicht den Kachelklick im Vordergrund einmal an den Dienst weiter und beendet sich sofort. Eine wiederhergestellte Activity wiederholt den Klick nicht. Bei erneuter Ablehnung bleibt StayOn inaktiv.
+
 Der Dienst wechselt zuerst in den Vordergrund und übernimmt anschließend den `SCREEN_DIM_WAKE_LOCK`. Das Manifest deklariert `WAKE_LOCK`, `FOREGROUND_SERVICE` und `FOREGROUND_SERVICE_SPECIAL_USE`. Android 13 nutzt den Aufruf von `startForeground()` ohne expliziten Typ. Ab Android 14 verwendet StayOn `FOREGROUND_SERVICE_TYPE_SPECIAL_USE`. Bei einem abgelehnten Start läuft keine neue Sitzung. Die App hält den Bildschirm wach, ändert den systemweiten Bildschirm-Timeout nicht und weckt das Display nicht selbst. [Android-Dokumentation zum Dienststart](https://developer.android.com/develop/background-work/services/fgs/launch)
 
 ## Android-Schnittstellen und Ereignisse
@@ -49,7 +51,7 @@ StayOn bietet eine Launcher-Activity und eine Android-Schnelleinstellungskachel.
 | --- | --- | --- |
 | `android.intent.action.MAIN` / `android.intent.category.LAUNCHER` | Android-Launcher | Öffnet `SettingsActivity`. |
 | `android.service.quicksettings.action.QS_TILE` | Android-Schnelleinstellungen | Bindet `StayOnTileService`. `onStartListening()` liest den Sitzungszustand und setzt die Kachel auf **Aktiv** (Tasse mit Dampf) oder **Inaktiv** (Tasse ohne Dampf). |
-| `de.obxy.stayon.TOGGLE` | Expliziter Intent aus `StayOnTileService` | Startet oder beendet die Sitzung beim Verarbeiten des Intents. |
+| `de.obxy.stayon.TOGGLE` | Expliziter Intent aus `StayOnTileService` oder `TileLaunchActivity` | Startet oder beendet die Sitzung beim Verarbeiten des Intents. |
 | `de.obxy.stayon.STOP` | Unveränderlicher `PendingIntent` der Benachrichtigungsaktion **Deaktivieren** | Beendet die Sitzung und stoppt den Dienst. |
 | `de.obxy.stayon.EXPIRY` | Appgebundener Alarm mit unveränderlichem `PendingIntent` | Der dynamisch registrierte, nicht exportierte Receiver prüft die Zeitgrenze. |
 | `Intent.ACTION_SCREEN_OFF` und `Intent.ACTION_SCREEN_ON` | Android | Beim Ausschalten des Displays endet die Sitzung, wenn `stopOnScreenOff` gesetzt ist. Beim Einschalten berechnet der Receiver die verbleibende Zeit für den Handler neu. Beim Ausschalten ohne Sperroption prüft er den Ablauf. |
