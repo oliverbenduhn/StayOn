@@ -63,16 +63,23 @@ instrument StayOnVisualAuditTest#durationRowsHaveUsableTouchTargetsAndSelectionS
 shell input keyevent HOME
 shell cmd statusbar add-tile "$tile"
 trap 'shell cmd statusbar collapse; shell cmd statusbar remove-tile "$tile"; shell am force-stop "$app"' EXIT
-shell cmd statusbar expand-settings
-for attempt in {1..20}; do
-    services=$(shell dumpsys activity services "$tile")
-    if [[ $services == *'received=true hasBound=true'* ]]; then break; fi
-    sleep 0.5
-done
-[[ $services == *'received=true hasBound=true'* ]] || { echo "Tile not bound" >&2; exit 1; }
+open_tile() {
+    local services
+    shell cmd statusbar expand-settings
+    for attempt in {1..20}; do
+        services=$(shell dumpsys activity services "$tile")
+        if [[ $services == *'received=true hasBound=true'* ]]; then return; fi
+        sleep 0.5
+    done
+    echo "Tile not bound" >&2
+    return 1
+}
+open_tile
 session no
 shell cmd statusbar click-tile "$tile"
 session yes
+# Android 14 can require a foreground activity, which collapses Quick Settings.
+if [[ $api == 34 ]]; then open_tile; fi
 shell cmd statusbar click-tile "$tile"
 session no
 echo "PASS tile start and cleanup on API $api"
