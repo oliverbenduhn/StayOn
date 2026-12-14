@@ -30,6 +30,23 @@ class MascotTest {
     }
 
     @Test
+    fun bothLauncherLayersFitInsideTheCommonMaskSafeZone() {
+        val icon = app.getDrawable(app.applicationInfo.icon) as AdaptiveIconDrawable
+        for (layer in listOf(icon.foreground, icon.monochrome)) {
+            // At 2 px/dp the central 66 dp circle on a 108 dp canvas has radius 66 px.
+            val image = render(requireNotNull(layer), 216)
+            assertTrue(Color.alpha(image.getPixel(108, 108)) > 0)
+            for (y in 0 until 216) {
+                for (x in 0 until 216) {
+                    if (Color.alpha(image.getPixel(x, y)) < 128) continue
+                    val distance = kotlin.math.hypot(x - 107.5, y - 107.5)
+                    assertTrue("Launcher mask can clip artwork at ($x, $y)", distance <= 66)
+                }
+            }
+        }
+    }
+
+    @Test
     fun fiveDistinctMascotStatesCanBeRendered() {
         val images = listOf(
             R.drawable.mascot_ready, R.drawable.mascot_error, R.drawable.mascot_success,

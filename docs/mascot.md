@@ -14,3 +14,9 @@ Die Android-Ressourcen beruhen auf dem privaten Grafikarchiv vom 14. Dezember 20
 Die farbigen SVGs sind als Android-Vektoren mit Ellipsen aus Kreisbögen umgesetzt. Die Farbverläufe in `res/color/cup_*.xml` verwenden angepasste absolute Koordinaten. Im aktiven Motiv sind die Augen und der Dampf für die Bewegung gruppiert. Die Systemgrafiken verwenden die XML-Dateien aus dem Archiv.
 
 Beim Austausch der Motive die Ebenen der adaptiven Grafik auf mehreren Launcher-Masken prüfen. Für Kachel und Benachrichtigung die kleinen monochromen Symbole mit und ohne Dampf prüfen. Die automatisierten Rastertests ergänzen die Sichtprüfung auf Geräten.
+
+## Prüfung
+
+`./gradlew :app:testDebugUnitTest --tests '*MascotTest'` zeichnet alle fünf Zustände mit Robolectric unter API 33. Bei 16, 20, 24 und 32 Pixeln müssen die drei Dampfwellen auch ohne Farbe getrennt erkennbar sein. Die untere Tassenhälfte bleibt für beide Kachelzustände identisch. Für die farbige und die monochrome Launcher-Ebene prüft der Test den gemeinsamen kreisförmigen Schutzbereich von 66 dp innerhalb der 108-dp-Fläche.
+
+Für die Geräteabnahme beide Kachelzustände ohne zweite Textzeile vergleichen, die laufende Benachrichtigung prüfen und das Launcher-Symbol unter runder und abgerundet quadratischer Maske jeweils mit und ohne Systemfärbung ansehen. Android-Version, Launcher und beobachtetes Ergebnis im Freigabebericht festhalten.
