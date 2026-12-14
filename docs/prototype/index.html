@@ -1,4 +1,4 @@
-<!doctype html><!-- Wegwerfprototyp der Einstellungsseite, ?variant=A/B/C. python3 -m http.server 8788 -d docs/prototype -->
+<!doctype html><!-- Wegwerfprototyp der Einstellungsseite, ?variant=A/B/C/D/E. python3 -m http.server 8788 -d docs/prototype -->
 <html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StayOn · Designvergleich</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#e6e8ed;color:#262931;font:16px system-ui,sans-serif;padding:16px 0 94px}body.dark{background:#121317;color:#eee}
@@ -24,14 +24,18 @@ footer{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background
 @media(max-width:999px){article{display:none;width:min(100%,390px)}article.chosen{display:block}main{padding:0 6px}header{justify-content:center}header b,h3{display:none}nav{justify-content:center;gap:5px}nav>*{font-size:13px;padding:8px 6px}.phone{min-height:0}footer{bottom:6px}}
 @media(max-width:355px){.A .duration{display:grid}.phone{padding-inline:16px}}
 .A .hero h1:first-child,.C .hero h1:first-child{margin-top:32px}.phone{overflow-wrap:anywhere}.action{padding-inline:9px}.B .action{gap:4px}
+.C.D{--bg:#edf3ff;--ink:#0c214e;--accent:#154aea;--on:#fff}.dark .C.D{--bg:#0d1528;--ink:#ecf2ff;--accent:#92baff;--on:#091531;--paper:#182643}
+.B.E .art{height:128px}.B.E .brand{justify-content:space-between}.B.E .brand:after{content:'';width:30px;height:20px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px);color:var(--accent);clip-path:polygon(0 60%,50% 0,100% 60%,100% 100%,0 100%)}
+.B.E .hero{margin-top:12px;padding-top:8px}.B.E h1{margin-top:6px;max-width:100%;font-size:32px}
+@media(min-width:1000px){article h3{cursor:pointer}}
 </style>
-<header><b>StayOn 2.0 · Prototyp</b><nav><select aria-label="Ansicht" id="step" onchange="start=0;go(+this.value)"></select><button id="mode" onclick="dark=!dark;render()"></button><button onclick="timed()">15-s-Test</button></nav></header>
+<header><b>StayOn 2.0 · Prototyp</b><nav><button onclick="variant=variant<2?3:0;render()" id="group"></button><select aria-label="Ansicht" id="step" onchange="start=0;go(+this.value)"></select><button id="mode" onclick="dark=!dark;render()"></button><button onclick="timed()">15-s-Test</button></nav></header>
 <main></main><div id="info"></div>
 <footer><button aria-label="Zurück" onclick="cycle(-1)">←</button><b id="nameplate"></b><button aria-label="Weiter" onclick="cycle(1)">→</button></footer>
 <script>
-const names=['Silent Luxury','Precision','Soft Minimal'],states=['Erster Start','Kacheldialog','Benachrichtigungen','Berechtigung','Bereit','Schnelleinstellungen','Aktive Sitzung','Abbruch','Fehler'],keys='ABC'
+const names=['Silent Luxury','Precision','Soft Minimal','Soft Minimal in Blau','Precision mit Tasse'],states=['Erster Start','Kacheldialog','Benachrichtigungen','Berechtigung','Bereit','Schnelleinstellungen','Aktive Sitzung','Abbruch','Fehler'],keys='ABCDE'
 const params=new URLSearchParams(location.search)
-let variant=Math.max(0,keys.indexOf(params.get('variant')||'A')),dark=params.get('theme')==='dark',s=Number(params.get('step'))||0,duration='Unbegrenzt',lock=true,notify=true,permission='',start=0,time='',popup='',began=0
+let variant=Math.max(0,keys.indexOf(params.get('variant')||'D')),dark=params.get('theme')==='dark',s=Number(params.get('step'))||0,duration='Unbegrenzt',lock=true,notify=true,permission='',start=0,time='',popup='',began=0
 step.innerHTML=states.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')
 function svg(content,box='0 0 24 24'){return '<svg viewBox="'+box+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+content+'</svg>'}
 const cup=svg('<path d="M3 9h15v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7zM18 10h1a3 3 0 0 1 0 6h-1M7 6c2-2-2-2 0-5m5 5c2-2-2-2 0-5"/>')
@@ -42,6 +46,7 @@ let a= i===0 ? repeat(59,j=>'<path transform="rotate('+(j*3.1-90)+' 160 108)" d=
 repeat(10,j=>'<path stroke-width="1" d="M5 '+(84+j*4)+'Q67 '+(80+j*5)+' 134 '+(103+j*4)+'T315 '+(108+j*3)+'M'+(123+j*6)+' '+(99+j*3)+'Q220 '+(72+j*4)+' 315 '+(90+j*3)+'"/>') :
 i===1?repeat(52,j=>'<path stroke-width="'+(j%5?1:2)+'" opacity="'+(j%5?.6:1)+'" d="M'+(j*6+5)+' 78v-'+(8+Math.pow(Math.sin(j*.066),6)*56+(j%5?0:8))+'"/>')+'<circle cx="149" cy="10" r="4" fill="white" stroke="none"/>' :
 '<path fill="#b0dfbf" stroke="none" d="M60 106C35 67 86 53 116 31S194 17 216 43S277 67 253 108S89 154 60 106Z"/><g stroke="#204a3b" stroke-width="3.5"><ellipse cx="153" cy="128" rx="73" ry="8" fill="#77b797" stroke="none"/><path d="M205 66C255 48 246 111 195 104" fill="#ffb190"/><path d="M101 57H209Q208 126 163 126H145Q102 126 101 57Z" fill="#ffcca7"/><path d="M132 80v6m43-6v6m-30 4q8 11 17 0M135 45c10-9-9-14 3-24m16 24c12-10-10-14 3-31m15 31c10-9-9-14 3-24"/><path d="M122 95h8m46 0h8" stroke="#ef8668" stroke-width="6"/></g><path fill="#f3a347" stroke="none" d="m75 24 5 14 14 5-14 5-5 14-5-14-14-5 14-5zm169 0 4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/>'
+if(i>=3) a=a.replace('#b0dfbf',i===4?'#91baff':dark?'#284989':'#c6daff').replace('#77b797',i===4?'#0836aa':dark?'#142e67':'#92b9fa').replace('#204a3b','#10285f')
 return svg(a,'0 0 320 '+(i===1?88:156)).replace('<svg','<svg class="art"')
 }
 function go(n){
@@ -50,7 +55,7 @@ function go(n){
  popup='';s=n;render()
 }
 function timed(){start=performance.now();duration='Unbegrenzt';lock=notify=true;go(0)}
-function cycle(n){variant=(variant+n+3)%3;render()}
+function cycle(n){variant=(variant+n+5)%5;render()}
 onkeydown=e=>{if(!e.target.matches('input,textarea,select,[contenteditable]')&&['ArrowLeft','ArrowRight'].includes(e.key))cycle(e.key==='ArrowLeft'?-1:1)}
 function btn(t,click,cl=''){return '<button class="'+cl+'" onclick="'+click+'">'+t+'</button>'}
 function row(t,on,key,d){return btn(svg('<path d="'+d+'"/>')+'<span>'+t+'</span><i class="switch '+(on?'on':'')+'"></i>',key+'=!'+key+';render()','row')}
@@ -70,17 +75,18 @@ function phone(i){
  if([2,3].includes(s)){title='Kachel hinzugefügt';detail='Benachrichtigungen zeigen dir, ob StayOn aktiv ist. Du kannst die Sitzung dort auch beenden.';action='Benachrichtigungen erlauben';click='go(3)';extra=btn('Überspringen',"permission='skip';go(4)",'skip');show=false}
  if([4,5].includes(s)){title='Bereit';detail='Wische vom oberen Bildschirmrand nach unten und tippe auf „Bildschirm an“.';action='↓  Schnelleinstellungen';click='go(5)'}
  if(s===6){title='Bildschirm an';detail='StayOn-Sitzung aktiv · <b class="remaining">'+duration+'</b>';action='Sitzung beenden';click='go(4)'}
- let hero=(show?art(i):'')+'<h1>'+title+'</h1>'+(detail?'<p>'+detail+'</p>':'')+btn((action==='Kachel hinzufügen'?(i===1?'Kachel hinzufügen <span>＋</span>':'＋ Kachel hinzufügen'):action),click,'action')+extra
+ let hero=(show?art(i):'')+'<h1>'+title+'</h1>'+(detail?'<p>'+detail+'</p>':'')+btn((action==='Kachel hinzufügen'?((i===1||i===4)?'Kachel hinzufügen <span>＋</span>':'＋ Kachel hinzufügen'):action),click,'action')+extra
  let top=btn('9:41'+svg('<path fill="currentColor" d="M1 3h14L8 12zM18 12 28 2v10zM33 3h15v8H33zM50 5v4"/>','0 0 52 15'),s===4?'go(5)':'','status')
- return '<article class="'+(variant===i?'chosen':'')+'"><h3>'+keys[i]+' · '+names[i]+'</h3><div class="phone '+keys[i]+'">'+top+'<div class="brand">'+(i===2?'':cup)+'StayOn</div><div class="hero">'+hero+'</div>'+settings()+overlay()+'</div></article>'
+ return '<article class="'+(variant===i?'chosen':'')+'"><h3 onclick="variant='+i+';render()">'+keys[i]+' · '+names[i]+'</h3><div class="phone '+['A','B','C','C D','B E'][i]+'">'+top+'<div class="brand">'+(i>=2?'':cup)+'StayOn</div><div class="hero">'+hero+'</div>'+settings()+overlay()+'</div></article>'
 }
 function update(){
  info.textContent=(start?'Simulation · '+((performance.now()-start)/1000).toFixed(1).replace('.',',')+' s / 15 s':time?'Simulation · '+time+' · Ziel 15 s':'Android-Dialoge und Schnelleinstellungen sind simuliert.')+(permission?' · '+({yes:'Erlaubt',no:'Abgelehnt',skip:'Übersprungen'})[permission]:'')
  if(s===6&&duration!=='Unbegrenzt'){let left=parseInt(duration)*60-Math.floor((Date.now()-began)/1000);if(left<=0)return go(4);document.querySelectorAll('.remaining').forEach(el=>el.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' verbleibend')}
 }
 function render(){
+ document.getElementById('group').textContent=variant<2?'Neue Entwürfe':'Originale'
  document.body.classList.toggle('dark',dark);step.value=s;mode.textContent=dark?'Hell':'Dunkel';nameplate.textContent=keys[variant]+' · '+names[variant]
- document.querySelector('main').innerHTML=names.map((_,i)=>phone(i)).join('')
+ document.querySelector('main').innerHTML=(variant<2?[0,1,2]:[2,3,4]).map(i=>phone(i)).join('')
  document.title='StayOn · '+states[s];update()
  if(location.protocol!=='file:')history.replaceState(null,'','?variant='+keys[variant]+'&theme='+(dark?'dark':'light')+'&step='+s)
 }
