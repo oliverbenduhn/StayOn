@@ -28,4 +28,4 @@ scripts/check-translations.py
 scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Starte die Debug-APK nach dem [Quickstart](README.md#lokal-bauen-und-starten). Prüfe jede betroffene Zeile der [Abnahmematrix](docs/specification.md#abnahme-der-fertigen-apk) auf einem passenden Gerät oder Emulator. Halte tatsächlich ausgeführte Prüfungen und offene Geräteprüfungen im Ergebnis fest.
+Starte die Debug-APK nach dem [Quickstart](README.de.md#lokal-bauen-und-starten). Prüfe jede betroffene Zeile der [Abnahmematrix](docs/specification.md#abnahme-der-fertigen-apk) auf einem passenden Gerät oder Emulator. Halte tatsächlich ausgeführte Prüfungen und offene Geräteprüfungen im Ergebnis fest.
