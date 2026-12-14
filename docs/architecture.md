@@ -67,7 +67,8 @@ Die Benachrichtigung nutzt den Kanal `session`. Ein Tipp auf ihren Inhalt öffne
 | `stopOnScreenOff` | `stop_on_screen_off` | `Boolean` | `true` | Beendet die Sitzung beim Ausschalten des Displays. |
 | `notificationAction` | `notification_action` | `Boolean` | `true` | Steuert die Aktion **Deaktivieren**, unabhängig von der Android-Benachrichtigungsberechtigung. |
 | `notificationPermissionDenied` | `notification_permission_denied` | `Boolean` | `false` | Merkt eine vom Berechtigungsdialog gemeldete Ablehnung. Sobald Android keine weitere Nachfrage anbietet, zeigt die App den Weg in die Android-Einstellungen. |
-| `tileAdditionConfirmed` | `tile_addition_confirmed` | `Boolean` | `false` | Zeigt „Kachel hinzugefügt“ an. Android-Ereignisse zum Hinzufügen und Entfernen aktualisieren den Wert. |
+| `notificationOfferShown` | `notification_offer_shown` | `Boolean` | `false` | Verhindert eine erneute automatische Nachfrage nach der Kacheleinrichtung oder einer manuellen Berechtigungsanfrage. |
+| `tileAdditionConfirmed` | `tile_addition_confirmed` | `Boolean` | `false` | Zeigt nach der Bestätigung „Bereit“ an. Android-Ereignisse zum Hinzufügen und Entfernen aktualisieren den Wert. |
 | Erfasster Kachelstatus | `tile_presence_tracked` | `Boolean` | `false` | Eine Bestätigung aus Versionen ohne Erfassung von Kachelentfernungen gilt erst nach einer erneuten Android-Bestätigung. |
 
 Die Integrität der auswählbaren Dauer ergibt sich aus `durationChoices` in der Oberfläche. Der Preference-Setter validiert den Wert nicht separat. `expiryAt()` setzt für jeden positiven gespeicherten Wert eine Zeitgrenze. Es gibt keine Datenbank, Beziehungen zwischen Datensätzen oder Schemamigrationen. App-Updates übernehmen die vorhandenen Werte über dieselben Schlüssel und Typen.

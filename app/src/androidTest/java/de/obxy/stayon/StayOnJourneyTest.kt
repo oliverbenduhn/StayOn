@@ -67,9 +67,10 @@ class StayOnJourneyTest {
         assertEquals("The confirmation should stay in the original action slot", actionTop, confirmation.visibleBounds.top)
         assertFalse(device.hasObject(inApp("add_tile")))
         capture("tile-added")
-        setSwitch("notification_action", checked = true)
-        findSetting("notification_permission").click()
+        findSetting("allow_notifications").click()
         answerPermission("permission_deny_button")
+        find(inApp("tile_confirmation").text(context.getString(R.string.tile_ready)))
+        setSwitch("notification_action", checked = true)
 
         closeSettings()
         toggleTileAndCheckSession(active = true)

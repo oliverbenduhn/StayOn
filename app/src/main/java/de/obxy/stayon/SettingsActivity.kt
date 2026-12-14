@@ -1,6 +1,7 @@
 package de.obxy.stayon
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.StatusBarManager
@@ -13,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
@@ -34,10 +36,12 @@ class SettingsActivity : Activity() {
     private var notificationPermissionGranted: Boolean? = null
     private enum class NotificationRequest { IDLE, REQUESTED, DIALOG_SHOWN }
 
+    private var showingTileSuccess = false
+    private var offeringNotifications = false
     private var notificationRequest = NotificationRequest.IDLE
     private val tilePresenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == StayOnSettings.KEY_TILE_ADDITION_CONFIRMED || key == StayOnSettings.KEY_TILE_PRESENCE_TRACKED) {
-            showTileConfirmation()
+            if (findViewById<View>(R.id.add_tile).isEnabled) showSession()
         }
     }
 
@@ -48,6 +52,8 @@ class SettingsActivity : Activity() {
             window.setDecorFitsSystemWindows(false)
         }
         setContentView(R.layout.settings)
+        offeringNotifications = savedInstanceState?.getBoolean("offering_notifications") == true
+        showingTileSuccess = offeringNotifications
         findViewById<View>(R.id.settings_content).setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -107,13 +113,23 @@ class SettingsActivity : Activity() {
     }
 
     private fun setupNotificationActions() {
-        findViewById<View>(R.id.notification_permission).setOnClickListener {
+        findViewById<View>(R.id.skip_notifications).setOnClickListener { finishSetup() }
+        val allow = View.OnClickListener {
+            settings.notificationOfferShown = true
+            finishSetup()
             notificationRequest = NotificationRequest.REQUESTED
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
         }
+        findViewById<View>(R.id.notification_permission).setOnClickListener(allow)
+        findViewById<View>(R.id.allow_notifications).setOnClickListener(allow)
         findViewById<View>(R.id.notification_settings).setOnClickListener {
             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("offering_notifications", offeringNotifications)
     }
 
     override fun onStart() {
@@ -182,6 +198,7 @@ class SettingsActivity : Activity() {
         val session = StayOnService.currentSession()
         val active = session != null
         endSession.visibility = if (active) View.VISIBLE else View.GONE
+        showTileConfirmation()
         if (sessionState.isActivated != active) {
             sessionState.isActivated = active
             sessionState.setText(if (active) R.string.tile_active else R.string.tile_inactive)
@@ -216,6 +233,7 @@ class SettingsActivity : Activity() {
 
     private fun refreshPermission() {
         val granted = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (granted && offeringNotifications) finishSetup()
         val useSettings = !granted && settings.notificationPermissionDenied &&
             !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
         val status = when {
@@ -241,9 +259,10 @@ class SettingsActivity : Activity() {
         ) { result ->
             button.isEnabled = true
             when (result) {
-                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> tileAdded()
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> {
                     settings.tileAdditionConfirmed = true
+                    showTileConfirmation()
                 }
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> Unit
                 else -> feedback.visibility = View.VISIBLE
@@ -251,10 +270,58 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private fun tileAdded() {
+        offeringNotifications = !settings.notificationOfferShown && !settings.notificationPermissionDenied &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        settings.notificationOfferShown = true
+        showingTileSuccess = true
+        settings.tileAdditionConfirmed = true
+        showSession()
+        val confirmation = findViewById<View>(R.id.tile_confirmation)
+        confirmation.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            confirmation.alpha = 0.75f
+            confirmation.animate().alpha(1f).setDuration(180).start()
+        }
+        if (!offeringNotifications) confirmation.postDelayed({ finishSetup() }, 1200)
+    }
+
+    private fun finishSetup() {
+        if (!showingTileSuccess) return
+        offeringNotifications = false
+        showingTileSuccess = false
+        showSession()
+    }
+
     private fun showTileConfirmation() {
         val added = settings.tileAdditionConfirmed
+        val active = StayOnService.isActive()
+        if (!added || active) {
+            offeringNotifications = false
+            showingTileSuccess = false
+        }
+        val idle = !active && StayOnService.lastEndReason == null
+        findViewById<View>(R.id.purpose).visibility = if (idle) View.VISIBLE else View.GONE
         findViewById<View>(R.id.add_tile).visibility = if (added) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.tile_confirmation).visibility = if (added) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.tile_confirmation).apply {
+            visibility = if (added && !active) View.VISIBLE else View.GONE
+            val label = getString(if (showingTileSuccess) R.string.tile_added else R.string.tile_ready)
+            if (text != label) text = label
+        }
+        findViewById<TextView>(R.id.tile_instructions).apply {
+            visibility = if (added && active) View.GONE else View.VISIBLE
+            val help = when {
+                offeringNotifications -> R.string.notification_offer
+                added -> R.string.tile_ready_help
+                else -> R.string.tile_instructions
+            }
+            val message = getString(help)
+            if (text != message) text = message
+        }
+        val offer = if (offeringNotifications) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.allow_notifications).visibility = offer
+        findViewById<View>(R.id.skip_notifications).visibility = offer
+        if (added) findViewById<View>(R.id.tile_feedback).visibility = View.GONE
     }
 
     companion object {
