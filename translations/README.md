@@ -4,10 +4,10 @@ Die vier KI-gestützten Entwürfe für StayOn 2.0 liegen außerhalb der App. Die
 
 | Sprache | Ressourcen und AAPT2 | Schmale Ansicht bei 100 und 200 % | Sprachprüfung und Android-Systemoberflächen | Freigabe |
 | --- | --- | --- | --- | --- |
-| Spanisch (es) | bestanden | offen | offen | zurückgestellt |
-| Französisch (fr) | bestanden | offen | offen | zurückgestellt |
-| Italienisch (it) | bestanden | offen | offen | zurückgestellt |
-| Portugiesisch (pt-BR) | bestanden | offen | offen | zurückgestellt |
+| Spanisch (es) | bestanden | bestanden | offen | zurückgestellt |
+| Französisch (fr) | bestanden | bestanden | offen | zurückgestellt |
+| Italienisch (it) | bestanden | bestanden | offen | zurückgestellt |
+| Portugiesisch (pt-BR) | bestanden | bestanden | offen | zurückgestellt |
 
 ## Technische Prüfung
 
@@ -20,6 +20,12 @@ scripts/preview-translations.sh
 ```
 
 Der erste Befehl vergleicht auch die Entwürfe mit den englischen Ressourcen einschließlich Kachel, Benachrichtigung, Sitzungsende, Bedienungshilfen und Datenschutz. Er prüft Schlüssel, Platzhalter und Pluralformen. AAPT2 kompiliert alle acht XML-Dateien. Die Vorschau verwendet eine temporäre Projektkopie mit den Entwürfen nur im Debug-Build. Robolectric rendert den ersten Bildschirm unter API 33 bei 320 dp Breite und prüft Kachelname, Minutentext, sichtbare Zeichen, Textauslassungen und Zeilenhöhe. Die PNGs liegen unter `app/build/reports/translations/`.
+
+## Ergebnis vom 14. Dezember 2026
+
+Alle vier Robolectric-Tests bestanden. Für jede Sprache entstanden zwei Aufnahmen der Einstellungsseite bei 320 dp Breite. Die Prüfung umfasst den lokalisierten Kachelnamen, die Formatierung von 30 Minuten und die sichtbaren Texte dieser Seite. Alle acht XML-Dateien bestanden die Ressourcenprüfung und die AAPT2-Kompilierung. Der Testlauf verwendete vorübergehend identische Kopien der Entwürfe im Debug-Quellbaum. Die Kopien wurden danach entfernt.
+
+Die Werte in der Tabelle gelten nur für diese automatisierten Prüfungen. Die tatsächliche Darstellung in Androids Schnelleinstellungen und Benachrichtigungen, der Countdown, weitere Zustände und das unabhängige Sprachreview bleiben für alle vier Sprachen offen. Die Entwürfe bleiben deshalb außerhalb der ausgelieferten Ressourcen.
 
 ## Vor der Freigabe
 
