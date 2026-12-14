@@ -34,7 +34,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = "de-rDE")
 @LooperMode(LooperMode.Mode.PAUSED)
 class StayOnServiceTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
@@ -345,6 +345,18 @@ class StayOnServiceTest {
             assertFalse(wakeLock.isHeld)
             assertNull(currentNotification())
         }
+    }
+
+    @Test
+    fun activeSessionReflectsLanguageChangesWithoutRestart() {
+        startSession()
+        assertEquals("Bildschirm an", tile.qsTile.label)
+        RuntimeEnvironment.setQualifiers("en-rUS")
+        service.onConfigurationChanged(app.resources.configuration)
+        tile.onConfigurationChanged(app.resources.configuration)
+        assertEquals("Keep screen on", tile.qsTile.label)
+        assertEquals("Turn off", requireNotNull(currentNotification()).actions.single().title.toString())
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
     }
 
     @Test

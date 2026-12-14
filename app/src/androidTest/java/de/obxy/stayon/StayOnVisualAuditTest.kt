@@ -39,7 +39,7 @@ class StayOnVisualAuditTest {
         openSettings()
         device.waitForIdle(3_000)
         capture("settings")
-        val labels = listOf("Unbegrenzt", "15 Minuten", "30 Minuten", "60 Minuten", "2 Stunden")
+        val labels = context.durationLabels()
         val dpPerPixel = 1f / context.resources.displayMetrics.density
         val issues = labels.mapNotNull { label ->
             val item = durationRow(label)
@@ -48,10 +48,10 @@ class StayOnVisualAuditTest {
             val height = bounds.height() * dpPerPixel
             if (width < 47.5f || height < 47.5f) "$label: ${width} × ${height} dp" else null
         }
-        val option = durationRow("30 Minuten")
+        val option = durationRow(context.resources.getQuantityString(R.plurals.duration_minutes, 30, 30))
         val before = option.visibleBounds
         option.click()
-        val checked = requireNotNull(device.wait(Until.findObject(durationOption("30 Minuten").checked(true)), TIMEOUT))
+        val checked = requireNotNull(device.wait(Until.findObject(durationOption(context.resources.getQuantityString(R.plurals.duration_minutes, 30, 30)).checked(true)), TIMEOUT))
         assertEquals("Die Zeile springt bei Auswahl", before, checked.visibleBounds)
         capture("duration-options")
         assertTrue("Dauerzeilen unter 48 dp: ${issues.joinToString()}", issues.isEmpty())
@@ -66,7 +66,7 @@ class StayOnVisualAuditTest {
         try {
             endSession()
             openSettings()
-            durationRow("15 Minuten").click()
+            durationRow(context.resources.getQuantityString(R.plurals.duration_minutes, 15, 15)).click()
             device.wakeUp()
             device.executeShellCommand("wm dismiss-keyguard")
             device.executeShellCommand("settings put system screen_off_timeout 15000")
@@ -83,8 +83,8 @@ class StayOnVisualAuditTest {
             }
             toggleTile(component)
             openSettings()
-            assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text("Aktiv")), TIMEOUT))
-            assertTrue(device.wait(Until.hasObject(By.res(app, "session_detail").textContains("verbleibend")), TIMEOUT))
+            assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text(context.getString(R.string.tile_active))), TIMEOUT))
+            assertTrue(device.wait(Until.hasObject(By.res(app, "session_detail").text(context.getString(R.string.session_remaining, context.resources.getQuantityString(R.plurals.duration_minutes, 15, 15)))), TIMEOUT))
             capture("session-active")
             openAndroidSettings()
             SystemClock.sleep(17_000)
@@ -96,7 +96,7 @@ class StayOnVisualAuditTest {
             assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings")), TIMEOUT))
             awaitDisplaySleep("Display blieb nach Sitzungsende über den System-Timeout hinaus an")
             openSettings()
-            assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text("Inaktiv")), TIMEOUT))
+            assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text(context.getString(R.string.tile_inactive))), TIMEOUT))
             assertFalse(device.hasObject(By.res(app, "session_detail")))
         } finally {
             endSession()
