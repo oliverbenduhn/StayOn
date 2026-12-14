@@ -111,14 +111,65 @@ class StayOnServiceTest {
             val detail = activity.findViewById<TextView>(R.id.session_detail)
             val group = activity.findViewById<RadioGroup>(R.id.duration_value)
             assertEquals("Unbegrenzt", detail.text.toString())
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.session_progress).visibility)
             group.findViewWithTag<View>(30).performClick()
             mainLooper.idle()
-            assertEquals("30 Minuten verbleibend", detail.text.toString())
+            assertEquals("30:00", detail.text.toString())
             ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(16))
             group.findViewWithTag<View>(15).performClick()
             mainLooper.idle()
+            assertEquals("Zeit abgelaufen", activity.findViewById<TextView>(R.id.session_state).text.toString())
             assertEquals(View.GONE, detail.visibility)
             assertEquals(View.GONE, activity.findViewById<View>(R.id.end_session).visibility)
+        }
+    }
+
+    @Test
+    fun wakingShowsFractionSinceStartAndReportsHowSessionEnded() {
+        settings.durationMinutes = 120
+        settings.stopOnScreenOff = false
+        startSession()
+        mainLooper.idle()
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val detail = activity.findViewById<TextView>(R.id.session_detail)
+            val state = activity.findViewById<TextView>(R.id.session_state)
+            val progress = activity.findViewById<android.widget.ProgressBar>(R.id.session_progress)
+            assertEquals("02:00:00", detail.text.toString())
+            controller.pause()
+            ShadowSystemClock.simulateDeepSleep(Duration.ofHours(1))
+            controller.resume()
+            assertEquals("01:00:00", detail.text.toString())
+            assertEquals(0.5, progress.progress.toDouble() / progress.max, 0.001)
+            assertEquals("01:00:00 verbleibend", detail.createAccessibilityNodeInfo().contentDescription)
+            mainLooper.idleFor(Duration.ofSeconds(1))
+            assertEquals("59:59", detail.text.toString())
+            activity.findViewById<View>(R.id.end_session).performClick()
+            mainLooper.idle()
+            assertEquals(View.GONE, progress.visibility)
+            assertEquals("In der App beendet", state.text.toString())
+            StayOnService.reportStartFailure()
+            assertTrue(state.text.contains("Kachel"))
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.end_session).visibility)
+        }
+    }
+
+    @Test
+    fun cupChangesWithSessionAndOnlyExplicitAppEndRequestsFeedback() {
+        startSession()
+        mainLooper.idle()
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val cup = activity.findViewById<android.widget.ImageView>(R.id.mascot)
+            val end = activity.findViewById<View>(R.id.end_session)
+            val activeCup = cup.drawable
+            end.performClick()
+            mainLooper.idle()
+            assertEquals(android.view.HapticFeedbackConstants.CONFIRM, shadowOf(end).lastHapticFeedbackPerformed())
+            assertTrue(cup.drawable !== activeCup)
+            assertEquals(R.drawable.mascot_inactive, shadowOf(cup.drawable).createdFromResId)
+            StayOnService.reportStartFailure()
+            assertEquals(R.drawable.mascot_error, shadowOf(cup.drawable).createdFromResId)
         }
     }
 
@@ -203,7 +254,7 @@ class StayOnServiceTest {
     }
 
     @Test
-    fun countdownRoundsUpUntilTheLastMinuteAndDisappearsAtExpiry() {
+    fun countdownShowsSecondsAndDisappearsAtExpiry() {
         settings.durationMinutes = 15
         startSession()
         mainLooper.idle()
@@ -211,9 +262,9 @@ class StayOnServiceTest {
 
         Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
             val detail = controller.get().findViewById<TextView>(R.id.session_detail)
-            assertEquals("2 Minuten verbleibend", detail.text.toString())
+            assertEquals("01:01", detail.text.toString())
             mainLooper.idleFor(Duration.ofSeconds(1))
-            assertEquals("Letzte Minute", detail.text.toString())
+            assertEquals("01:00", detail.text.toString())
             mainLooper.idleFor(Duration.ofMinutes(1))
             assertEquals(View.GONE, detail.visibility)
         }

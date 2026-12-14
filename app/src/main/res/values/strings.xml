@@ -3,7 +3,13 @@
     <string name="app_purpose">Your screen stays on. As long as you want.</string>
     <string name="session_label">StayOn session</string>
     <string name="session_remaining">%1$s left</string>
-    <string name="session_last_minute">Last minute</string>
+    <string name="session_expired">Time is up</string>
+    <string name="session_locked">Ended when locked</string>
+    <string name="session_tile">Ended from the tile</string>
+    <string name="session_notification">Ended from the notification</string>
+    <string name="session_app">Ended in the app</string>
+    <string name="session_system">Ended by Android</string>
+    <string name="session_failed">Could not start StayOn. Unlock your screen and tap the tile again.</string>
     <string name="end_session">End StayOn session</string>
     <string name="tile_section">Tile</string>
     <string name="tile_label">Keep screen on</string>

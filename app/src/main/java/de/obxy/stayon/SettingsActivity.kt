@@ -9,27 +9,36 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.graphics.Rect
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
+import de.obxy.stayon.StayOnService.EndReason
 
 class SettingsActivity : Activity() {
     private val settings by lazy { StayOnSettings(this) }
     private lateinit var durationOptions: RadioGroup
     private lateinit var stopOnScreenOff: Switch
     private lateinit var notificationAction: Switch
+    private lateinit var mascot: ImageView
+    private var sessionVisible = false
+    private var mascotResource = 0
     private lateinit var sessionState: TextView
     private lateinit var sessionDetail: TextView
+    private lateinit var sessionProgress: ProgressBar
     private lateinit var endSession: Button
     private val refreshSession = Runnable { showSession() }
     private val sessionListener: () -> Unit = { showSession() }
@@ -41,6 +50,7 @@ class SettingsActivity : Activity() {
     private var notificationRequest = NotificationRequest.IDLE
     private val tilePresenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == StayOnSettings.KEY_TILE_ADDITION_CONFIRMED || key == StayOnSettings.KEY_TILE_PRESENCE_TRACKED) {
+            if (settings.tileAdditionConfirmed) StayOnService.dismissEndReason()
             if (findViewById<View>(R.id.add_tile).isEnabled) showSession()
         }
     }
@@ -59,10 +69,25 @@ class SettingsActivity : Activity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
+        mascot = findViewById(R.id.mascot)
+        mascot.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateMotion() }
+        findViewById<View>(R.id.settings_content).setOnScrollChangeListener { _, _, _, _, _ -> updateMotion() }
         sessionState = findViewById(R.id.session_state)
         sessionDetail = findViewById(R.id.session_detail)
+        sessionProgress = findViewById(R.id.session_progress)
+        // Provide the remaining time on demand. Only the status is a live region.
+        sessionDetail.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                if (sessionProgress.visibility == View.VISIBLE) {
+                    info.contentDescription = getString(R.string.session_remaining, sessionDetail.text)
+                }
+            }
+        }
         endSession = findViewById<Button>(R.id.end_session).apply {
-            setOnClickListener { StayOnService.endActiveSession() }
+            setOnClickListener {
+                if (StayOnService.endActiveSession()) performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            }
         }
         val addTileButton = findViewById<Button>(R.id.add_tile)
         addTileButton.setOnClickListener { addTile(addTileButton) }
@@ -93,6 +118,7 @@ class SettingsActivity : Activity() {
             val minutes = group.findViewById<RadioButton>(checkedId)?.tag as? Int
             if (minutes != null && minutes != settings.durationMinutes) {
                 settings.durationMinutes = minutes
+                group.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             }
         }
     }
@@ -101,13 +127,19 @@ class SettingsActivity : Activity() {
         stopOnScreenOff = findViewById<Switch>(R.id.stop_on_screen_off).apply {
             isSaveEnabled = false
             setOnCheckedChangeListener { _, checked ->
-                if (checked != settings.stopOnScreenOff) settings.stopOnScreenOff = checked
+                if (checked != settings.stopOnScreenOff) {
+                    settings.stopOnScreenOff = checked
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                }
             }
         }
         notificationAction = findViewById<Switch>(R.id.notification_action).apply {
             isSaveEnabled = false
             setOnCheckedChangeListener { _, checked ->
-                if (checked != settings.notificationAction) settings.notificationAction = checked
+                if (checked != settings.notificationAction) {
+                    settings.notificationAction = checked
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                }
             }
         }
     }
@@ -144,11 +176,16 @@ class SettingsActivity : Activity() {
         stopOnScreenOff.isChecked = settings.stopOnScreenOff
         notificationAction.isChecked = settings.notificationAction
         refreshPermission()
+        sessionVisible = true
         StayOnService.addSessionListener(sessionListener)
         showSession()
     }
 
     override fun onPause() {
+        sessionVisible = false
+        (mascot.drawable as? Animatable)?.stop()
+        mascot.animate().cancel()
+        mascot.alpha = 1f
         StayOnService.removeSessionListener(sessionListener)
         sessionDetail.removeCallbacks(refreshSession)
         super.onPause()
@@ -197,38 +234,75 @@ class SettingsActivity : Activity() {
         sessionDetail.removeCallbacks(refreshSession)
         val session = StayOnService.currentSession()
         val active = session != null
+        sessionProgress.visibility = if (session?.deadline != null) View.VISIBLE else View.GONE
         endSession.visibility = if (active) View.VISIBLE else View.GONE
-        showTileConfirmation()
-        if (sessionState.isActivated != active) {
-            sessionState.isActivated = active
-            sessionState.setText(if (active) R.string.tile_active else R.string.tile_inactive)
+        showTileConfirmation(active)
+        val reason = StayOnService.lastEndReason.takeUnless { showingTileSuccess }
+        showMascot(when {
+            active && ValueAnimator.areAnimatorsEnabled() -> R.drawable.mascot_awake
+            active -> R.drawable.mascot_active
+            showingTileSuccess -> R.drawable.mascot_success
+            reason == EndReason.START_FAILED -> R.drawable.mascot_error
+            reason != null -> R.drawable.mascot_inactive
+            else -> R.drawable.mascot_ready
+        })
+        val status = when (reason) {
+            EndReason.EXPIRED -> R.string.session_expired
+            EndReason.SCREEN_OFF -> R.string.session_locked
+            EndReason.TILE -> R.string.session_tile
+            EndReason.NOTIFICATION -> R.string.session_notification
+            EndReason.APP -> R.string.session_app
+            EndReason.SYSTEM -> R.string.session_system
+            EndReason.START_FAILED -> R.string.session_failed
+            null -> if (active) R.string.tile_active else null
         }
+        sessionState.isActivated = active
+        sessionState.visibility = if (status == null) View.GONE else View.VISIBLE
+        if (status != null && sessionState.text != getString(status)) sessionState.setText(status)
         if (session == null) {
             sessionDetail.visibility = View.GONE
             return
         }
         sessionDetail.visibility = View.VISIBLE
-        val deadline = session.deadline
-        if (deadline == null) {
+        val remaining = session.remainingMillis
+        if (remaining == null) {
             sessionDetail.setText(R.string.duration_unlimited)
             return
         }
 
-        showCountdown(deadline)
+        val seconds = (remaining + 999) / 1000
+        val locale = resources.configuration.locales[0]
+        sessionDetail.text = if (seconds >= 3600) {
+            String.format(locale, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+        } else {
+            String.format(locale, "%02d:%02d", seconds / 60, seconds % 60)
+        }
+        sessionProgress.max = requireNotNull(session.totalMillis).toInt()
+        sessionProgress.progress = remaining.toInt()
+        // Count partial seconds up and realign after delayed frames or sleep.
+        if (sessionVisible) sessionDetail.postDelayed(refreshSession, (remaining - 1).coerceAtLeast(0) % 1000 + 1)
     }
 
-    private fun showCountdown(deadline: Long) {
-        // Count a partial minute and refresh exactly when the displayed minute changes.
-        val remaining = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(1L)
-        val fullMinutes = (remaining - 1) / MILLIS_PER_MINUTE
-        val minutesRemaining = (fullMinutes + 1).toInt()
-        sessionDetail.text = if (minutesRemaining == 1) {
-            getString(R.string.session_last_minute)
-        } else {
-            val minutes = resources.getQuantityString(R.plurals.duration_minutes, minutesRemaining, minutesRemaining)
-            getString(R.string.session_remaining, minutes)
+    private fun showMascot(resource: Int) {
+        if (resource != mascotResource) {
+            (mascot.drawable as? Animatable)?.stop()
+            mascot.setImageResource(resource)
+            if (mascotResource != 0 && ValueAnimator.areAnimatorsEnabled()) {
+                mascot.alpha = 0.6f
+                mascot.animate().alpha(1f).setDuration(180).start()
+            }
+            mascotResource = resource
         }
-        sessionDetail.postDelayed(refreshSession, remaining - fullMinutes * MILLIS_PER_MINUTE)
+        updateMotion()
+    }
+
+    private fun updateMotion() {
+        val animation = mascot.drawable as? Animatable ?: return
+        if (sessionVisible && mascot.getGlobalVisibleRect(Rect()) && ValueAnimator.areAnimatorsEnabled()) {
+            if (!animation.isRunning) animation.start()
+        } else {
+            animation.stop()
+        }
     }
 
     private fun refreshPermission() {
@@ -293,9 +367,8 @@ class SettingsActivity : Activity() {
         showSession()
     }
 
-    private fun showTileConfirmation() {
+    private fun showTileConfirmation(active: Boolean = StayOnService.isActive()) {
         val added = settings.tileAdditionConfirmed
-        val active = StayOnService.isActive()
         if (!added || active) {
             offeringNotifications = false
             showingTileSuccess = false
@@ -304,7 +377,7 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.purpose).visibility = if (idle) View.VISIBLE else View.GONE
         findViewById<View>(R.id.add_tile).visibility = if (added) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.tile_confirmation).apply {
-            visibility = if (added && !active) View.VISIBLE else View.GONE
+            visibility = if (added && (idle || showingTileSuccess)) View.VISIBLE else View.GONE
             val label = getString(if (showingTileSuccess) R.string.tile_added else R.string.tile_ready)
             if (text != label) text = label
         }
@@ -326,6 +399,5 @@ class SettingsActivity : Activity() {
 
     companion object {
         private const val REQUEST_NOTIFICATIONS = 1
-        private const val MILLIS_PER_MINUTE = 60_000L
     }
 }
