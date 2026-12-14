@@ -1,0 +1,53 @@
+<!doctype html><!-- Wegwerfprototyp: Welches Zeichen funktioniert bei 16–24 px? ?variant=A bis E -->
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StayOn · Symbolvergleich</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 16px 110px;max-width:980px;background:#edf3ff;color:#0c214e;font:16px/1.4 system-ui,sans-serif;--card:white;--blue:#154aea;--fg:white;--tint:#dce7ff;--mute:#536484}body.dark{background:#0d1528;color:#edf3ff;--card:#182643;--blue:#92baff;--fg:#081936;--tint:#25395f;--mute:#bdccec}
+header,nav,footer,.pair,.tile,.note,.logos,.marks{display:flex;align-items:center;gap:12px}header,.logos{justify-content:space-between}header b{font-size:20px;letter-spacing:-.7px}small,p{color:var(--mute)}small{font-size:13px}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1.3px;margin:22px 0 4px}p{margin:0 0 20px;font-size:15px}button{font:inherit;font-weight:600;cursor:pointer;background:var(--card);border:none;color:inherit;padding:10px 16px;border-radius:22px}button:hover{box-shadow:0 0 0 2px var(--blue)}.marks{display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0}.marks button{padding:16px 3px;display:grid;justify-items:center;gap:9px;font-size:14px}.marks .sel{box-shadow:0 0 0 2px var(--blue);color:var(--blue)}svg{flex:none}.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:16px}section{border-radius:24px;background:var(--card);padding:22px}h2{font-size:17px;margin:0 0 18px}.tile{background:var(--tint);padding:14px;border-radius:24px;text-align:left;width:100%;font-size:14px}.tile span{display:grid}.tile small{color:inherit;font-weight:400}.active,.on{background:var(--blue);color:var(--fg)}.pair{gap:8px}.note{margin-top:18px;padding:14px;background:var(--tint);border-radius:18px;font-size:14px}.note div{flex:1}.note small{display:block}.note button{font-size:13px;padding:9px}.logos{margin:12px 0 22px}.logos div{display:grid;gap:7px;justify-items:center}.logo{display:grid;place-items:center;background:#154aea;color:white;width:64px;height:64px;border-radius:50%}.mono{color:inherit;background:var(--tint)}.store{border-radius:14px}.git{color:inherit;background:transparent}table{width:100%;border-collapse:collapse;text-align:center;font-size:14px}td{border-top:1px solid var(--tint);height:45px}th{font-weight:500;color:var(--mute);padding-bottom:10px}td:first-child,th:first-child{text-align:left}td svg{vertical-align:middle}footer{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);border-radius:40px;padding:5px;background:#081632;color:white;box-shadow:0 6px 20px #0002;border:1px solid #ffffff44}footer button{background:transparent;font-size:18px}footer b{min-width:132px;text-align:center;white-space:nowrap}nav{margin:16px 0;flex-wrap:wrap;font-size:14px}label{cursor:pointer}input{accent-color:var(--blue)}.hint{display:block;margin:14px 0 0}
+@media(max-width:800px){.grid{grid-template-columns:1fr}body{max-width:570px;padding:14px 10px 100px}.marks{gap:6px}.marks button{font-size:11px;border-radius:14px}section{padding:15px}.tile{padding:12px 8px;gap:6px;font-size:13px}.note{gap:6px;padding:10px;font-size:13px}.note button{padding:8px}.logo{width:56px;height:56px}.logos small{font-size:12px}.marks svg{width:31px}header b{font-size:17px}nav{gap:8px}.pair{flex-wrap:wrap}.tile{flex:1;min-width:138px}}
+</style>
+<header><b>StayOn <small> · Prototyp</small></b><button id="theme" onclick="dark=!dark;draw()"></button></header>
+<h1>Ein Zeichen, zwei Zustände</h1>
+<p>Wähle ein Motiv und tippe auf die Kachel, um die Sitzung ein- oder auszuschalten.</p>
+<div class="marks" id="marks"></div>
+<div class="grid"><section><h2>Schnelleinstellungen</h2>
+<div class="pair" id="tiles"></div>
+<nav><label><input id="color" type="checkbox" checked onchange="draw()"> Zustandsfarbe</label><label><input id="labels" type="checkbox" checked onchange="draw()"> Status anzeigen</label></nav>
+<div id="session" aria-live="polite"></div>
+<small class="hint">Simulation · Die Mitteilung erscheint nur bei aktiver Sitzung.</small></section>
+<section><h2>Dasselbe Motiv in vier Größen</h2><table id="sizes"></table></section>
+<section><h2>Wiedererkennung</h2><div class="logos" id="logos"></div><small>Formstudie für die Marke. Farbige Illustrationen und finale Masken folgen separat.</small></section>
+<section><h2>Alle Motive bei 24 px</h2><table id="all"></table></section></div>
+<footer><button aria-label="Zurück" onclick="cycle(-1)">←</button><b id="title"></b><button aria-label="Weiter" onclick="cycle(1)">→</button></footer>
+<script>
+const names=['Tasse','Gesicht','Licht','Display','Auge'],keys='ABCDE',params=new URLSearchParams(location.search)
+let i=Math.max(0,keys.indexOf(params.get('variant')||'A')),dark=params.get('theme')==='dark',active=true
+const el=id=>document.getElementById(id)
+function icon(n,on,size){
+ const line=d=>'<path d="'+d+'"/>', fill=d=>'<path fill="currentColor" fill-rule="evenodd" stroke="none" d="'+d+'"/>'
+ let shape
+ if(n<2){
+ const steam=on?line('M5.5 6C7 4.5 4 3.8 5.5 2.2M10 6C11.7 4.2 8.3 3.1 10 1.3M14.5 6C16 4.5 13 3.8 14.5 2.2'):''
+ const face=n===1?'M5.7 12a1.05 1.25 0 1 0 2.1 0a1.05 1.25 0 1 0-2.1 0M12.2 12a1.05 1.25 0 1 0 2.1 0a1.05 1.25 0 1 0-2.1 0M7 15Q10 19.8 13 15L11.8 14.2Q10 17 8.2 14.2Z':''
+ shape=steam+fill('M2 8H19a4.5 4.5 0 0 1 0 9h-2Q15 21 10 21Q2 21 2 11ZM18 10.4 17.6 14.6H19a2.1 2.1 0 0 0 0-4.2Z'+face)
+ }else if(n===2)shape=line('M9 21h6M10 18h4')+(on?fill('M9 16C9 13 6 13 6 9a6 6 0 1 1 12 0C18 13 15 13 15 16Z')+line('M2 9h1M21 9h1M3 2l1.5 1.5M21 2l-1.5 1.5M3 16l1.5-1.5M21 16l-1.5-1.5'):line('M9 15C9 13 6 13 6 9a6 6 0 1 1 12 0C18 13 15 13 15 15Z'))
+ else if(n===3)shape=line('M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 19h2')+(on?fill('M12 4Q13 9 17.5 10Q13 11 12 16Q11 11 6.5 10Q11 9 12 4'):'')
+ else shape=on?line('M2 12Q12 -2 22 12Q12 26 2 12Z')+'<circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/>':line('M2 10Q12 21 22 10M5 13l-2 3M12 16v3M19 13l2 3')
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>'
+}
+function cycle(d){i=(i+d+5)%5;draw()}
+onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))cycle(e.key==='ArrowLeft'?-1:1)}
+function draw(){
+ document.body.classList.toggle('dark',dark);el('theme').textContent=dark?'Hell':'Dunkel'
+ el('title').textContent=keys[i]+' · '+names[i]
+ el('marks').innerHTML=names.map((n,k)=>'<button class="'+(k===i?'sel':'')+'" onclick="i='+k+';draw()">'+icon(k,true,42)+keys[k]+' · '+n+'</button>').join('')
+ const tile=a=>'<button aria-pressed="'+a+'" onclick="active=!active;draw()" class="tile '+(a&&el('color').checked?'active':'')+'">'+icon(i,a,24)+'<span>Bildschirm an'+(el('labels').checked?'<small>'+(a?'Aktiv':'Inaktiv')+'</small>':'')+'</span></button>'
+ el('tiles').innerHTML=tile(active)
+ el('session').innerHTML=active?'<div class="note">'+icon(i,true,18)+'<div><b>StayOn</b><small>Unbegrenzt</small></div><button onclick="active=false;draw()">Deaktivieren</button></div>':'<div class="note">Keine laufende Sitzung</div>'
+ function table(items){return '<tr><th>Ansicht</th><th>Inaktiv</th><th>Aktiv</th></tr>'+items.map(([t,k,z])=>'<tr><td>'+t+'</td><td>'+icon(k,false,z)+'</td><td>'+icon(k,true,z)+'</td></tr>').join('')}
+ el('sizes').innerHTML=table([16,20,24,32].map(z=>[z+' px',i,z]))
+ el('all').innerHTML=table(names.map((n,k)=>[keys[k]+' · '+n,k,24]))
+ el('logos').innerHTML=['Launcher','Monochrom','Store','GitHub'].map((n,k)=>'<div><span class="logo '+['','mono','store','git'][k]+'">'+icon(i,true,36)+'</span><small>'+n+'</small></div>').join('')
+ if(location.protocol!=='file:')history.replaceState(null,'','?variant='+keys[i]+'&theme='+(dark?'dark':'light'))
+}
+draw()
+</script></html>
