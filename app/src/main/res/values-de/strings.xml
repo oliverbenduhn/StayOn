@@ -17,6 +17,10 @@
     <string name="tile_inactive">Inaktiv</string>
     <string name="add_tile">Kachel hinzufügen</string>
     <string name="tile_instructions">In den Schnelleinstellungen startet und beendet „Bildschirm an“ die StayOn-Sitzung.</string>
+    <string name="tile_ready">Bereit</string>
+    <string name="tile_ready_help">Wische zweimal vom oberen Rand nach unten, um die Schnelleinstellungen zu öffnen. Tippe auf „Bildschirm an“, um die Sitzung zu starten oder zu beenden.</string>
+    <string name="notification_offer">Die Benachrichtigung zeigt, wenn StayOn aktiv ist. Mit aktivierter Aktion kannst du dort auch die Sitzung beenden.</string>
+    <string name="skip_notifications">Überspringen</string>
     <string name="tile_added">Kachel hinzugefügt</string>
     <string name="tile_add_error">Füge „Bildschirm an“ beim Bearbeiten der Schnelleinstellungen hinzu.</string>
     <string name="rules_section">Sitzungs&#173;regeln</string>

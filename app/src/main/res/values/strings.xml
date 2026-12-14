@@ -17,6 +17,10 @@
     <string name="tile_inactive">Inactive</string>
     <string name="add_tile">Add tile</string>
     <string name="tile_instructions">Tap “Keep screen on” in Quick Settings to start or end a StayOn session.</string>
+    <string name="tile_ready">Ready</string>
+    <string name="tile_ready_help">Swipe down twice from the top to open Quick Settings. Tap “Keep screen on” to start or end a session.</string>
+    <string name="notification_offer">A notification shows when StayOn is active. You can also end the session there if the action is enabled.</string>
+    <string name="skip_notifications">Skip</string>
     <string name="tile_added">Tile added</string>
     <string name="tile_add_error">Edit Quick Settings to add “Keep screen on” manually.</string>
     <string name="rules_section">Session rules</string>
