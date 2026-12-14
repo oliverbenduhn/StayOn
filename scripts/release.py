@@ -145,6 +145,24 @@ def update(baseline, apk, version, serial):
             time.sleep(0.3)
         raise SystemExit(f"Expected StayOn WakeLock held={active}")
 
+    tile = APP + "/.StayOnTileService"
+
+    def toggle_tile(active):
+        # Android rebinds the tile when Quick Settings open after the package update.
+        shell("cmd", "statusbar", "expand-settings")
+        try:
+            for _ in range(30):
+                state = shell("dumpsys", "activity", "services", tile)
+                if tile in state and "received=true hasBound=true" in state:
+                    break
+                time.sleep(0.3)
+            else:
+                raise SystemExit("Quick Settings did not bind the StayOn tile")
+            shell("cmd", "statusbar", "click-tile", tile)
+            await_session(active)
+        finally:
+            shell("cmd", "statusbar", "collapse")
+
     print(adb("install", apk))
     check_preferences()
     await_session(False)
@@ -152,20 +170,15 @@ def update(baseline, apk, version, serial):
     print(adb("install", baseline))
     check_preferences(tap=True)
     check_preferences(changed=True)
-    tile = APP + "/.StayOnTileService"
     shell("cmd", "statusbar", "add-tile", tile)
-    time.sleep(1)
-    shell("cmd", "statusbar", "click-tile", tile)
-    await_session(True)
+    toggle_tile(True)
     print(adb("install", "-r", apk))
     if f"versionCode={metadata['versionCode']} " not in shell("dumpsys", "package", APP):
         raise SystemExit("Wrong version after upgrade")
     check_preferences(changed=True)
     await_session(False)
-    shell("cmd", "statusbar", "click-tile", tile)
-    await_session(True)
-    shell("cmd", "statusbar", "click-tile", tile)
-    await_session(False)
+    toggle_tile(True)
+    toggle_tile(False)
     shell("rm", "-f", "/data/local/tmp/stayon-ui.xml")
     print(f"PASS fresh install, 1.1.3 upgrade, preferences, tile and WakeLock on {serial} {metadata['sha256']}")
 
