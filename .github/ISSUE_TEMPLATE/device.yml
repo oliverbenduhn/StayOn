@@ -1,0 +1,17 @@
+name: Device compatibility / Gerätekompatibilität
+description: System or vendor differences / System- oder Herstellerunterschiede
+body:
+- type: textarea
+  id: environment
+  attributes:
+    label: StayOn version, device and Android / StayOn-Version, Gerät und Android
+    description: No personal data / Keine persönlichen Daten
+  validations:
+    required: true
+- type: textarea
+  id: details
+  attributes:
+    label: Steps, power settings and comparison / Schritte, Energieoptionen und Vergleich
+    description: No personal data / Keine persönlichen Daten
+  validations:
+    required: true

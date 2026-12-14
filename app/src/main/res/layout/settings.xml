@@ -139,5 +139,11 @@
                 style="@style/SheetText.Action"
                 android:text="@string/notification_settings" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/privacy"
+            style="@style/SheetText.Action"
+            android:layout_marginTop="12dp"
+            android:text="@string/privacy" />
     </LinearLayout>
 </ScrollView>
