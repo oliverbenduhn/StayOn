@@ -2,6 +2,7 @@ package de.obxy.stayon
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
@@ -63,6 +64,13 @@ class SettingsActivity : Activity() {
         setupDurationOptions()
         setupSwitches()
         setupNotificationActions()
+        findViewById<View>(R.id.privacy).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.privacy)
+                .setMessage(R.string.privacy_notice)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
     }
 
     private fun setupDurationOptions() {

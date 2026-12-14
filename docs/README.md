@@ -10,3 +10,6 @@
 | [Betrieb und Releases](operations.md) | Build-Konfiguration, Signierung, Installation, Diagnose und Wiederherstellung |
 | [Glossar](../GLOSSARY.md) | StayOn-Sitzung und maximale Einschaltdauer |
 | [AGENTS.md](../AGENTS.md) | Änderungs- und Prüfpfade für KI-Agenten |
+| [Datenschutz](privacy/de.html) · [Privacy](privacy/index.html) | Statische Fassungen für GitHub Pages |
+
+Bei Änderungen die Texte in `app/src/main/res/values*/privacy.xml` mit der fertigen APK und ihren Berechtigungen abgleichen. Im Repository-Stamm mit `python3 scripts/privacy-pages.py` beide Webseiten neu erzeugen. Bei Veröffentlichung aus `docs/` liegt die Erklärung unter `/StayOn/privacy/`.
