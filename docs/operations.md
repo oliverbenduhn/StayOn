@@ -8,10 +8,10 @@ StayOn verwendet den [Gradle Wrapper](../gradle/wrapper/gradle-wrapper.propertie
 | --- | --- |
 | `ANDROID_HOME` | SDK-Pfad für lokale Builds und die APK-Prüfung. Das Skript akzeptiert auch `ANDROID_SDK_ROOT` als Fallback. |
 | `sdk.dir` in `local.properties` | Alternativer SDK-Pfad für Gradle, den Android Studio beim Öffnen des Projekts einrichten kann. Die Datei ist lokal und wird vom APK-Prüfskript nicht gelesen. |
-| `stayOnVersionCode` | Optionale Gradle-Eigenschaft für den positiven Versionscode. Standard im Checkout ist `6`. |
-| `stayOnVersionName` | Optionale Gradle-Eigenschaft für die sichtbare Version. Standard im Checkout ist `1.1.3`. |
+| `stayOnVersionCode` | Optionale Gradle-Eigenschaft für den positiven Versionscode. Standard im Checkout ist `7`. |
+| `stayOnVersionName` | Optionale Gradle-Eigenschaft für die sichtbare Version. Standard im Checkout ist `2.0.0`. |
 
-Build, Lint, APK-Prüfung und Signierung werden lokal angestoßen. Im Checkout ist keine CI- oder Publishing-Pipeline konfiguriert. Auf dem Gerät läuft StayOn offline und benötigt keine Zugangsdaten zur Laufzeit.
+Der Release-Schlüssel bleibt lokal. Auf dem Gerät läuft StayOn offline und benötigt keine Zugangsdaten zur Laufzeit.
 
 ## Schrift
 
@@ -19,33 +19,34 @@ StayOn verwendet die Systemschrift von Android. Bei neuen Sprachen die Zeichenab
 
 ## Release erstellen
 
-Führe die Befehle im **Repository-Stamm** mit eingerichtetem `ANDROID_HOME` aus. Erhöhe für einen neuen Release den Standard-`versionCode` in Gradle gegenüber der zuletzt veröffentlichten APK und setze den passenden `versionName`.
+Für StayOn 2.0 gilt das [Freigabeverfahren aus #25](https://github.com/oliverbenduhn/StayOn/issues/25). Die folgenden Befehle bilden den lokalen Teil nach den erfolgreichen Vorprüfungen für den Commit des Versions-Tags ab. Mit Python 3.10+, Java 17 und Android Build Tools 36.0.0 im sauberen Repository-Stamm ausführen. Für spätere Releases Versionscode und Referenzversion samt Testdaten auf die jeweils letzte Veröffentlichung anheben.
+
+Der lokale, ausschließlich für den Eigentümer zugängliche Ordner `STAYON_SIGNING_DIR` enthält den bisherigen Keystore `release.p12` und die Passwortdatei `password`. Beide bleiben außerhalb von Git, CI und Release-Archiv. Das Skript baut aus einer separaten Kopie des geprüften Commits. Es kontrolliert Alignment, Signatur, Zertifikat, App-ID, Mindest-API, Offline-Vertrag, Versionsname und Versionscode. Die Prüfsumme bezieht sich auf die signierte Datei. Im neuen Zielverzeichnis liegen außerdem das passende R8-Mapping und die Build-Herkunft.
 
 ```sh
-./gradlew :app:lintRelease :app:assembleRelease
+version=2.0.0
+out="$HOME/stayon-archive/$version"
+scripts/release.py build "$(git rev-parse "v$version^{commit}")" "$version" "$out"
+(cd "$out" && sha256sum -c "StayOn-$version.apk.sha256")
+scripts/release.py verify "$out/StayOn-$version.apk" "$version"
 ```
 
-R8 optimiert Code und Ressourcen im Release-Build. Bewahre `app/build/outputs/mapping/release/mapping.txt` zusammen mit der passenden APK für die Auswertung von Absturzberichten auf. Prüfe Kachel, Dienst und Einstellungen auch mit der optimierten APK.
+### Sicherung und Wiederherstellung
 
-Der Build erzeugt `app/build/outputs/apk/release/app-release-unsigned.apk`. Prüfe vor dem Signieren das Alignment. Falls die Prüfung fehlschlägt, rufe dasselbe `zipalign` aus den Build-Tools mit `-f 4`, dem unsignierten APK-Pfad und einem neuen Ausgabepfad auf. Verwende dann die ausgerichtete APK als Eingabe für die Signierung. [Android-Dokumentation zu zipalign](https://developer.android.com/tools/zipalign)
+Keystore verschlüsselt auf einem unabhängigen Offline-Datenträger sichern und Zugangsdaten separat im Passwortmanager verwahren. Auf einem vertrauenswürdigen lokalen System in ein neues privates Verzeichnis wiederherstellen, dieses über `STAYON_SIGNING_DIR` auswählen und den Build mit einem separaten Probeverzeichnis wiederholen. Die Prüfung muss das Zertifikat von 1.1.3 bestätigen. Datum, verantwortliche Person, Zertifikatfingerabdruck und Ergebnis vertraulich protokollieren. Die Probe-APK nie verteilen. Wiederhergestellte Arbeitskopien anschließend entfernen. Eine erfolgreiche Signatur mit dem Originalschlüssel allein belegt keine Wiederherstellung.
+
+### Neuinstallation und Update
+
+Einen ausschließlich für diese Prüfung vorgesehenen, entsperrten Emulator mit deutscher oder englischer Sprache, Standardgröße und ohne StayOn verwenden. Keine persönlichen Daten verwenden. Das Skript installiert die neue APK frisch, prüft die Standardwerte und entfernt diese eigene Installation. Anschließend installiert es die [veröffentlichte 1.1.3](https://github.com/oliverbenduhn/StayOn/releases/tag/v1.1.3) nach SHA-256-Abgleich, ändert die Einstellungen, startet die Sitzung und aktualisiert **ohne Deinstallation**. Die Kachel muss die Sitzung erneut starten und beenden können. Das Skript prüft den WakeLock und belässt die aktualisierte Installation auf dem Testemulator.
 
 ```sh
-STAYON_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
-STAYON_RELEASE_DIR="app/build/outputs/apk/release"
-
-"$STAYON_BUILD_TOOLS/zipalign" -c 4 "$STAYON_RELEASE_DIR/app-release-unsigned.apk"
-"$STAYON_BUILD_TOOLS/apksigner" sign \
-  --ks "/sicherer/pfad/stayon-release.jks" \
-  --ks-key-alias "release-alias" \
-  --out "$STAYON_RELEASE_DIR/StayOn-1.1.3.apk" \
-  "$STAYON_RELEASE_DIR/app-release-unsigned.apk"
-scripts/check-apk.sh "$STAYON_RELEASE_DIR/StayOn-1.1.3.apk"
-"$STAYON_BUILD_TOOLS/apksigner" verify --print-certs "$STAYON_RELEASE_DIR/StayOn-1.1.3.apk"
+baseline="$HOME/Downloads/StayOn-1.1.3.apk"
+./gradlew :app:assembleDebug
+python3 scripts/test_release.py "$baseline" app/build/outputs/apk/debug/app-debug.apk
+scripts/release.py update "$baseline" "$out/StayOn-$version.apk" "$version" emulator-5554
 ```
 
-Ersetze Keystore-Pfad und Alias durch die Werte des bestehenden Release-Schlüssels und gib das Passwort bei der Abfrage ein. Der private Schlüssel und seine Zugangsdaten gehören außerhalb des Repositorys. Prüfe den ausgegebenen SHA-256-Zertifikatfingerabdruck gegen die bisherige Release-APK. Das Skript prüft Signatur und Manifestmerkmale, der Zertifikatsvergleich prüft die Update-Kompatibilität. [Android-Dokumentation zu apksigner](https://developer.android.com/tools/apksigner), [Android-Regeln für Updates](https://developer.android.com/google/play/app-updates)
-
-Führe mit der signierten APK die [Geräteabnahme](specification.md#abnahme-der-fertigen-apk) durch. Lade die abgenommene APK als Asset in die [GitHub Releases](https://github.com/oliverbenduhn/StayOn/releases) hoch. Wer die App installiert, lädt die APK dort herunter und öffnet sie auf dem Android-Gerät. Falls Android danach fragt, erlaube der verwendeten Download- oder Datei-App, die APK zu installieren.
+Die Negativtests benötigen keinen privaten Release-Schlüssel. Die [vollständige Geräteabnahme](specification.md#abnahme-der-fertigen-apk) und Freigabe durch den Projektinhaber bleiben erforderlich.
 
 ## Installation und Fehlerdiagnose
 
