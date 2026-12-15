@@ -1,5 +1,7 @@
 # Leistung und Freigabebericht
 
+[Stand der Abnahme von StayOn 2.0.0 und persönliche Prüfung](acceptance-2.0.md)
+
 Grundlage sind die Beschlüsse zu [Geräten](https://github.com/oliverbenduhn/StayOn/issues/20), [Leistung](https://github.com/oliverbenduhn/StayOn/issues/21), [Pflichtprüfungen](https://github.com/oliverbenduhn/StayOn/issues/22) und [Bewertung](https://github.com/oliverbenduhn/StayOn/issues/28). Alle Befunde gehören zur selben [lokal signierten APK](operations.md). Das Archiv bleibt außerhalb des Repositorys. Python 3.10+ genügt für den Bericht, die Messung braucht zusätzlich ADB.
 
 ```sh
