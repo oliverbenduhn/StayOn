@@ -28,6 +28,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - id: plan
         name: Choose Android versions
         env:
@@ -52,6 +53,8 @@ jobs:
       - name: Build, lint, test, compare UI and check APK
         if: steps.plan.outputs.scope != 'watch'
         env:
+          # Robolectric downloads its Android runtime independently of Gradle.
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
           FULL: ${{ steps.plan.outputs.scope == 'full' }}
         run: |
           scripts/ci.py run build/sdk.log sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0'
