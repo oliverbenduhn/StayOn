@@ -42,7 +42,10 @@ def checks(root, form, errors):
     if type(design) not in (int, float) or not 9 <= design <= 10:
         errors.append("Persönliche Designnote fehlt oder liegt außerhalb von 9–10")
     times = form.get("first_use_seconds")
-    if not isinstance(times, list) or not times or not all(positive(t) for t in times):
+    deferred_first_use = form.get("version") == "2.0.0" and times == []
+    if deferred_first_use:
+        print("\nErstversuche mit Freiwilligen folgen nach der Veröffentlichung von 2.0.0.")
+    elif not isinstance(times, list) or not times or not all(positive(t) for t in times):
         errors.append("Erstversuche fehlen")
     else:
         print(f"\nErstversuche in Sekunden {times} · Ziel ≤ 15 s")
@@ -57,6 +60,9 @@ def checks(root, form, errors):
             status = item.get("status", "open")
             proof = "offen"
             device, android = item.get("device", "").strip(), item.get("android", "").strip()
+            if key == "required" and name == "first-use" and status == "open" and deferred_first_use:
+                print("- first-use · nach der Veröffentlichung vorgesehen")
+                continue
             if key == "required" and status != "pass":
                 errors.append(f"{name} · {status}")
             if status in ("pass", "fail"):

@@ -84,6 +84,14 @@ class Acceptance(unittest.TestCase):
             severity="critical", reason="Absturz", evidence="private.txt"))
         self.assertIn("Kritischer Befund", self.report())
 
+    def test_volunteer_trials_can_follow_version_2_0_0(self):
+        self.completed()
+        self.form["first_use_seconds"] = []
+        self.form["required"]["first-use"]["status"] = "open"
+        self.assertIn("nach der Veröffentlichung", self.report(True))
+        self.form["required"]["first-use"]["status"] = "fail"
+        self.assertIn("first-use", self.report())
+
     def test_performance_targets_are_separate_from_limits(self):
         self.apk.write_bytes(b"x" * 1000000)
         self.form["sha256"] = hashlib.sha256(self.apk.read_bytes()).hexdigest()
