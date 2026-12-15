@@ -47,6 +47,7 @@ jobs:
           git diff --exit-code -- docs/privacy/
           python3 scripts/test_ci.py
           python3 scripts/test_acceptance.py
+          python3 scripts/test_tile.py
           python3 scripts/test_draft.py
       - name: Build, lint, test, compare UI and check APK
         if: steps.plan.outputs.scope != 'watch'
