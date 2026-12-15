@@ -21,11 +21,14 @@ StayOn verwendet die Systemschrift von Android. Bei neuen Sprachen die Zeichenab
 
 Für StayOn 2.0 gilt das [Freigabeverfahren aus #25](https://github.com/oliverbenduhn/StayOn/issues/25). Die folgenden Befehle bilden den lokalen Teil nach den erfolgreichen Vorprüfungen für den Commit des Versions-Tags ab. Mit Python 3.10+, Java 17 und Android Build Tools 36.0.0 im sauberen Repository-Stamm ausführen. Für spätere Releases Versionscode und Referenzversion samt Testdaten auf die jeweils letzte Veröffentlichung anheben.
 
+Nur ein bewusst gesetzter Versions-Tag `vX.Y.Z` startet die Release-Prüfung. Der [Regressionsworkflow](../.github/workflows/regression.yml) führt dafür die volle Matrix aus. Andere Auslöser der Regression erteilen keine Release-Freigabe. Der Tag muss lokal und auf GitHub auf denselben Commit zeigen. Vor dem Signieren diesen Commit auschecken und `RUN_ID` auf die numerische Lauf-ID aus der URL des erfolgreichen Tag-Laufs setzen. Die GitHub CLI `gh` muss Zugriff auf das Repository haben.
+
 Der lokale, ausschließlich für den Eigentümer zugängliche Ordner `STAYON_SIGNING_DIR` enthält den bisherigen Keystore `release.p12` und die Passwortdatei `password`. Beide bleiben außerhalb von Git, CI und Release-Archiv. Das Skript baut aus einer separaten Kopie des geprüften Commits. Es kontrolliert Alignment, Signatur, Zertifikat, App-ID, Mindest-API, Offline-Vertrag, Versionsname und Versionscode. Die Prüfsumme bezieht sich auf die signierte Datei. Im neuen Zielverzeichnis liegen außerdem das passende R8-Mapping und die Build-Herkunft.
 
 ```sh
 version=2.0.0
 out="$HOME/stayon-archive/$version"
+scripts/draft.py --preflight "v$version" "${RUN_ID:?ID des Tag-Laufs fehlt}" &&
 scripts/release.py build "$(git rev-parse "v$version^{commit}")" "$version" "$out"
 (cd "$out" && sha256sum -c "StayOn-$version.apk.sha256")
 scripts/release.py verify "$out/StayOn-$version.apk" "$version"
@@ -47,6 +50,30 @@ scripts/release.py update "$baseline" "$out/StayOn-$version.apk" "$version" emul
 ```
 
 Die Negativtests benötigen keinen privaten Release-Schlüssel. Die [vollständige Geräteabnahme](specification.md#abnahme-der-fertigen-apk) und Freigabe durch den Projektinhaber bleiben erforderlich.
+
+### Archiv, Generalprobe und Entwurf
+
+Die folgenden Schritte laufen im selben sauberen Checkout. Die [Abnahme](acceptance.md) gehört zu genau der lokal signierten APK. Das private Archiv `$out` dauerhaft je Version sichern. Darin zusätzlich zu APK, SHA-256, `mapping.txt` und `provenance.json` aufbewahren
+
+- `acceptance.json`, `measurements.json`, die darin referenzierten Prüfprotokolle sowie den neu erzeugten `report.md`
+- `recovery.md` mit Build-Umgebung, Werkzeugversionen, Sicherungsort und Ergebnis der Wiederherstellungsprobe, ohne Geheimnisse
+- `changes.de.md` und `changes.en.md` mit den jeweiligen Änderungen
+
+Die Build-Herkunft enthält den Hash des R8-Mappings. Den Bericht, die beiden Änderungstexte und Dateinamen vor dem Upload auf personenbezogene Daten und vertrauliche Angaben prüfen. Die Texte aus den Eingabefeldern des Berichts sind öffentlich. Rohdaten, interne Belege und lokale Werkzeugdaten bleiben im Archiv. Temporäre Fehlerberichte und Bildvergleiche nach 14 Tagen löschen.
+
+```sh
+# Leseprüfung auf GitHub und lokale Vorschau, ohne Schreibzugriff
+scripts/draft.py "$out" "$RUN_ID"
+
+# Erst nach Prüfung der Vorschau mit Schreibzugriff ausführen
+scripts/draft.py "$out" "$RUN_ID" --draft
+```
+
+Der zweite Aufruf erzeugt ausschließlich einen GitHub-Entwurf. Er gleicht die SHA-256 aller sechs öffentlichen Dateien mit GitHub ab. Dies umfasst die abgenommene APK aus dem Archiv, die Prüfsummendatei, beide Änderungstexte, den Bericht und die öffentliche Herkunft mit Tag, Commit, Version und Regressionslauf. Ein bestehender Entwurf wird nur bei übereinstimmenden Texten und Dateien um fehlende Dateien ergänzt. Nach einer technischen Störung denselben Aufruf wiederholen. Bei Abweichungen die Ursache klären, betroffene Prüfungen erneuern und den Bericht erneut prüfen. Das Skript überschreibt keine Dateien auf GitHub.
+
+Für die erste Generalprobe die erfolgreiche Entwurfsprüfung mit dem Lauf und der SHA-256 im privaten Protokoll festhalten. Die Generalprobe endet hier. Auch nach erfolgreicher Prüfung bleibt der Entwurf unveröffentlicht. Ausschließlich der Projektinhaber veröffentlicht den geprüften Entwurf ausdrücklich in GitHub. Eine Korrektur nach Veröffentlichung braucht einen neuen Tag, eine höhere Versionsnummer und einen höheren Versionscode. Die letzte Version vor 2.0 ist 1.1.3 mit Code 6. Für spätere Updates liest das Skript den Code aus der öffentlichen Herkunft der letzten Version.
+
+`python3 scripts/test_draft.py` simuliert den Ablauf ohne echten Schlüssel oder GitHub-Zugriff. Diese Tests ersetzen die Generalprobe mit echten Nachweisen nicht.
 
 ## Installation und Fehlerdiagnose
 

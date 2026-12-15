@@ -12,6 +12,8 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
+from tile import wait_for_tile
+
 APP = "de.obxy.stayon"
 CERT = "65c992138383e49662f04ff0104147bb91bbd6dea8c727d756403388d0d0005e"
 BASELINE = "95d74d1776738b007fa9bfc1b2b248b8b94113111de33e6c1d419ab1bf79fcde"
@@ -73,7 +75,8 @@ def build(commit, version, destination):
         shutil.copyfile(apk, destination / apk.name)
         shutil.copyfile(outputs / "mapping/release/mapping.txt", destination / "mapping.txt")
         (destination / (apk.name + ".sha256")).write_text(f"{metadata['sha256']}  {apk.name}\n")
-        metadata.update(commit=commit, buildTools=TOOLS.name, gradle=output("./gradlew", "--version"))
+        metadata.update(commit=commit, mappingSha256=sha256(destination / "mapping.txt"),
+                        buildTools=TOOLS.name, gradle=output("./gradlew", "--version"))
         (destination / "provenance.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
 
@@ -151,13 +154,7 @@ def update(baseline, apk, version, serial):
         # Android rebinds the tile when Quick Settings open after the package update.
         shell("cmd", "statusbar", "expand-settings")
         try:
-            for _ in range(30):
-                state = shell("dumpsys", "activity", "services", tile)
-                if tile in state and "received=true hasBound=true" in state:
-                    break
-                time.sleep(0.3)
-            else:
-                raise SystemExit("Quick Settings did not bind the StayOn tile")
+            wait_for_tile(shell, tile)
             shell("cmd", "statusbar", "click-tile", tile)
             await_session(active)
         finally:

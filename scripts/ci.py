@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Small, testable policy decisions for the Android workflow."""
 import json
+import os
 import re
 import sys
 import subprocess
@@ -9,7 +10,7 @@ import xml.etree.ElementTree as ET
 
 
 def plan(event, ref):
-    if event in {"schedule", "workflow_dispatch", "watch"} or ref.startswith("refs/tags/v"):
+    if event in {"schedule", "workflow_dispatch", "watch"} or re.fullmatch(r"refs/tags/v[0-9]+\.[0-9]+\.[0-9]+", ref):
         # sdkmanager --list --channel=0 can include previews, extensions and minor releases.
         platforms = re.findall(r"^\s*platforms;android-(\d+)(?:\.0)?\s+\|", sys.stdin.read(), re.M)
         if not platforms:
@@ -28,6 +29,10 @@ def run(log, *command):
         r"connection (reset|timed out)|temporary failure in name resolution|read timed out|"
         r"unknownhostexception|HTTP(?: status code)?[ :]+(?:429|50[0234])|"
         r"device offline|emulator boot timeout|gradle build daemon disappeared", re.I)
+    # Hosted Ubuntu runners set ANDROID_HOME but omit the command-line tools from PATH.
+    if sdk := os.getenv("ANDROID_HOME"):
+        os.environ["PATH"] = os.pathsep.join([f"{sdk}/cmdline-tools/latest/bin",
+                                             f"{sdk}/platform-tools", os.environ["PATH"]])
     path = Path(log)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as stream:

@@ -1,5 +1,6 @@
 """Regression workflow contracts, independent of GitHub and an Android device."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -16,6 +17,9 @@ class Workflow(unittest.TestCase):
     def test_pull_requests_cover_both_service_branches(self):
         self.assertEqual(self.plan("pull_request", "refs/pull/42/merge"), ("quick", [33, 37]))
 
+    def test_non_version_tags_do_not_trigger_release_checks(self):
+        self.assertEqual(self.plan("push", "refs/tags/variant-F"), ("quick", [33, 37]))
+
     def test_tag_covers_all_supported_majors_including_new_stable_images(self):
         packages = """
         platforms;android-37.2 | 2 | SDK
@@ -25,6 +29,38 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.plan("push", "refs/tags/v2.0.0", packages),
                          ("full", [33, 34, 35, 36, 37, 38]))
 
+
+    def test_host_and_device_commands_find_android_tools_outside_path(self):
+        with tempfile.TemporaryDirectory() as work:
+            sdk = Path(work) / "Android SDK"
+            for tool in ("cmdline-tools/latest/bin/sdkmanager", "cmdline-tools/latest/bin/avdmanager",
+                         "platform-tools/adb"):
+                binary = sdk / tool
+                binary.parent.mkdir(parents=True, exist_ok=True)
+                binary.write_text('#!/bin/sh\necho "$0"\n')
+                binary.chmod(0o755)
+            env = dict(os.environ, ANDROID_HOME=str(sdk), PATH="/usr/bin:/bin")
+            for command in [["sdkmanager"], ["sh", "-ec", "avdmanager && adb"]]:
+                result = subprocess.check_output(["scripts/ci.py", "run", str(sdk / "log"), *command],
+                                                 text=True, env=env)
+                self.assertIn(str(sdk), result)
+
+    def test_device_provisioning_uses_an_explicit_writable_avd_home(self):
+        with tempfile.TemporaryDirectory() as work:
+            home = Path(work)
+            commands = {
+                "sdkmanager": "exit 0",
+                "avdmanager": 'touch "$ANDROID_AVD_HOME/stayon-ci.ini"',
+                "adb": "exit 42",  # Stop before starting any emulator.
+            }
+            for name, body in commands.items():
+                binary = home / name
+                binary.write_text("#!/bin/sh -eu\n" + body + "\n")
+                binary.chmod(0o755)
+            env = dict(HOME=work, GITHUB_ACTIONS="true", PATH=f"{work}:/usr/bin:/bin")
+            result = subprocess.run(["scripts/ci-emulator.sh", "37", "quick"], env=env)
+            self.assertEqual(result.returncode, 42)
+            self.assertTrue((home / ".android/avd/stayon-ci.ini").is_file())
 
     def test_only_transient_failures_are_retried_once(self):
         for message, count in (("Connection reset", 2), ("failed assertion", 1)):
