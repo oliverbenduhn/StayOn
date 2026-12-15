@@ -237,7 +237,7 @@ class SettingsActivity : Activity() {
         sessionProgress.visibility = if (session?.deadline != null) View.VISIBLE else View.GONE
         endSession.visibility = if (active) View.VISIBLE else View.GONE
         showTileConfirmation(active)
-        val reason = StayOnService.lastEndReason.takeUnless { showingTileSuccess }
+        val reason = StayOnService.lastEndReason
         showMascot(when {
             active && ValueAnimator.areAnimatorsEnabled() -> R.drawable.mascot_awake
             active -> R.drawable.mascot_active
@@ -345,6 +345,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun tileAdded() {
+        StayOnService.dismissEndReason()
         offeringNotifications = !settings.notificationOfferShown && !settings.notificationPermissionDenied &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         settings.notificationOfferShown = true
@@ -369,15 +370,15 @@ class SettingsActivity : Activity() {
 
     private fun showTileConfirmation(active: Boolean = StayOnService.isActive()) {
         val added = settings.tileAdditionConfirmed
-        if (!added || active) {
+        val idle = !active && StayOnService.lastEndReason == null
+        if (!added || !idle) {
             offeringNotifications = false
             showingTileSuccess = false
         }
-        val idle = !active && StayOnService.lastEndReason == null
         findViewById<View>(R.id.purpose).visibility = if (idle) View.VISIBLE else View.GONE
         findViewById<View>(R.id.add_tile).visibility = if (added) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.tile_confirmation).apply {
-            visibility = if (added && (idle || showingTileSuccess)) View.VISIBLE else View.GONE
+            visibility = if (added && idle) View.VISIBLE else View.GONE
             val label = getString(if (showingTileSuccess) R.string.tile_added else R.string.tile_ready)
             if (text != label) text = label
         }

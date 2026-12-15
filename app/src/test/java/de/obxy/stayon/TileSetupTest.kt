@@ -94,4 +94,21 @@ class TileSetupTest {
             assertEquals("Ready", activity.findViewById<TextView>(R.id.tile_confirmation).text)
         }
     }
+
+    @Test
+    fun newTileStartFailureReplacesTheNotificationOffer() {
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            activity.addTile(StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED)
+            val offer = activity.findViewById<View>(R.id.allow_notifications)
+            assertEquals(View.VISIBLE, offer.visibility)
+            controller.pause().stop()
+            StayOnService.reportStartFailure()
+            controller.restart().start().resume()
+            assertEquals(View.GONE, offer.visibility)
+            val status = activity.findViewById<TextView>(R.id.session_state)
+            assertEquals(View.VISIBLE, status.visibility)
+            assertEquals(activity.getString(R.string.session_failed), status.text)
+        }
+    }
 }
