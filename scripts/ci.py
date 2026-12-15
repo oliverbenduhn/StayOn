@@ -27,7 +27,8 @@ def plan(event, ref):
 def run(log, *command):
     transient = re.compile(
         r"connection (reset|timed out)|temporary failure in name resolution|read timed out|"
-        r"unknownhostexception|HTTP(?: status code)?[ :]+(?:429|50[0234])|"
+        r"unknownhostexception|(?:HTTP|received)(?: status code)?[ :]+(?:429|50[0234])\b|"
+        r"MavenArtifactFetcher\.java:|cmd: Failure calling service .*: Broken pipe|"
         r"device offline|emulator boot timeout|gradle build daemon disappeared", re.I)
     # Hosted Ubuntu runners set ANDROID_HOME but omit the command-line tools from PATH.
     if sdk := os.getenv("ANDROID_HOME"):

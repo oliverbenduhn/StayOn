@@ -63,7 +63,14 @@ class Workflow(unittest.TestCase):
             self.assertTrue((home / ".android/avd/stayon-ci.ini").is_file())
 
     def test_only_transient_failures_are_retried_once(self):
-        for message, count in (("Connection reset", 2), ("failed assertion", 1)):
+        for message, count in (
+            ("Connection reset", 2),
+            ("Received status code 429 from server: Too Many Requests", 2),
+            ("Received status code 403 from server: Forbidden", 1),
+            ("java.lang.AssertionError at MavenArtifactFetcher.java:130", 2),
+            ("cmd: Failure calling service activity: Broken pipe (32)", 2),
+            ("failed assertion", 1),
+        ):
             with tempfile.TemporaryDirectory() as work:
                 log = Path(work) / "attempts"
                 result = subprocess.run(["scripts/ci.py", "run", str(log), "sh", "-c",
