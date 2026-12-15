@@ -71,6 +71,7 @@ class StayOnService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_START -> startSession()
             ACTION_STOP -> endSession(EndReason.NOTIFICATION)
             ACTION_TOGGLE -> {
                 if (startedAt == null) startSession() else endSession(EndReason.TILE)
@@ -263,6 +264,7 @@ class StayOnService : Service() {
         private const val TAG = "StayOnService"
         private const val CHANNEL_ID = "session"
         private const val NOTIFICATION_ID = 1
+        private const val ACTION_START = "de.obxy.stayon.START"
         private const val ACTION_TOGGLE = "de.obxy.stayon.TOGGLE"
         private const val ACTION_STOP = "de.obxy.stayon.STOP"
         private const val ACTION_EXPIRY = "de.obxy.stayon.EXPIRY"
@@ -288,6 +290,9 @@ class StayOnService : Service() {
         internal fun removeSessionListener(listener: () -> Unit) {
             sessionListeners.remove(listener)
         }
+
+        internal fun startIntent(context: Context): Intent =
+            Intent(context, StayOnService::class.java).setAction(ACTION_START)
 
         internal fun toggleIntent(context: Context): Intent =
             Intent(context, StayOnService::class.java).setAction(ACTION_TOGGLE)

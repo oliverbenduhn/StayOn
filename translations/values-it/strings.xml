@@ -10,6 +10,7 @@
     <string name="session_app">Sessione terminata nell’app</string>
     <string name="session_system">Sessione terminata da Android</string>
     <string name="session_failed">Impossibile avviare StayOn. Sblocca lo schermo e tocca di nuovo il riquadro.</string>
+    <string name="start_session">Avvia sessione StayOn</string>
     <string name="end_session">Termina la sessione StayOn</string>
     <string name="tile_section">Riquadro</string>
     <string name="tile_label">Schermo acceso</string>

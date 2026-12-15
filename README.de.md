@@ -18,7 +18,7 @@ Entwicklungsstand von StayOn 2.0 auf einem Android-13-Emulator.
 
 1. Öffne StayOn, tippe auf **Kachel hinzufügen** und bestätige in Android. Du kannst **Bildschirm an** auch beim Bearbeiten der Schnelleinstellungen hinzufügen.
 2. Wähle **Benachrichtigungen erlauben** oder **Überspringen**. Die Kachel funktioniert in beiden Fällen.
-3. Wische zweimal vom oberen Rand nach unten und tippe auf **Bildschirm an**. Der Dampf über der Tasse zeigt, dass die Sitzung läuft, auch beim Wechsel in eine andere App.
+3. Tippe in der App auf **StayOn-Sitzung starten** oder wische zweimal nach unten und tippe auf **Bildschirm an**. Der Dampf über der Tasse zeigt, dass die Sitzung läuft, auch beim Wechsel in eine andere App.
 4. Tippe erneut auf die Kachel oder wähle **StayOn-Sitzung beenden** in der App. Auch die Aktion **Deaktivieren** in der Benachrichtigung beendet die Sitzung, sofern du sie aktiviert hast.
 
 Die **maximale Einschaltdauer** steht anfangs auf **Unbegrenzt**. Wähle 15, 30 oder 60 Minuten oder 2 Stunden für einen Countdown. Änderungen zählen ab dem ursprünglichen Start. Wechselst du nach zehn Minuten auf 15 Minuten, bleiben fünf Minuten.

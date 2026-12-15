@@ -102,7 +102,7 @@ class ScreenshotTest {
     // The pinned mdpi profiles give one pixel per dp, independent of the font scale.
     private fun audit(view: View, background: Int) {
         if (view.visibility != View.VISIBLE) return
-        val primary = view.id in listOf(R.id.add_tile, R.id.end_session, R.id.allow_notifications)
+        val primary = view.id in listOf(R.id.add_tile, R.id.start_session, R.id.end_session, R.id.allow_notifications)
         if (view.isClickable) {
             val minimum = if (primary) 52 else 48
             check(view.width >= 48 && view.height >= minimum) { "Small target $view" }

@@ -10,6 +10,7 @@
     <string name="session_app">Ended in the app</string>
     <string name="session_system">Ended by Android</string>
     <string name="session_failed">Could not start StayOn. Unlock your screen and tap the tile again.</string>
+    <string name="start_session">Start StayOn session</string>
     <string name="end_session">End StayOn session</string>
     <string name="tile_section">Tile</string>
     <string name="tile_label">Keep screen on</string>

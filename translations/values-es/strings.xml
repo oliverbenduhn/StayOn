@@ -10,6 +10,7 @@
     <string name="session_app">Sesión finalizada en la aplicación</string>
     <string name="session_system">Android ha finalizado la sesión</string>
     <string name="session_failed">No se pudo iniciar StayOn. Desbloquea la pantalla y vuelve a tocar el botón.</string>
+    <string name="start_session">Iniciar sesión de StayOn</string>
     <string name="end_session">Finalizar sesión de StayOn</string>
     <string name="tile_section">Botón</string>
     <string name="tile_label">Pantalla encendida</string>

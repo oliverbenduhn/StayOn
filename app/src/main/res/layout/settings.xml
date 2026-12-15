@@ -103,6 +103,12 @@
             android:text="@string/skip_notifications"
             android:visibility="gone" />
 
+        <Button
+            android:id="@+id/start_session"
+            style="@style/SheetText.Action.Primary"
+            android:text="@string/start_session"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/tile_feedback"
             style="@style/SheetText.Note"

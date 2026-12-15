@@ -18,7 +18,7 @@ StayOn 2.0 development build on an Android 13 emulator.
 
 1. Open StayOn, tap **Add tile** and confirm in Android. You can also add **Keep screen on** by editing Quick Settings.
 2. Choose **Allow notifications** or **Skip**. The tile works either way.
-3. Swipe down twice from the top and tap **Keep screen on**. Steam above the cup means the session is active, even in another app.
+3. Tap **Start StayOn session** in the app or swipe down twice and tap **Keep screen on**. Steam above the cup means the session is active, even in another app.
 4. Tap the tile again or choose **End StayOn session** in the app. You can also use **Turn off** in the notification if enabled.
 
 **Maximum duration** defaults to **Unlimited**. Choose 15, 30 or 60 minutes or 2 hours to see a countdown. Changing the limit counts from the original start. For example, switching to 15 minutes after 10 minutes leaves 5 minutes.

@@ -10,6 +10,7 @@
     <string name="session_app">Sessão encerrada no app</string>
     <string name="session_system">Sessão encerrada pelo Android</string>
     <string name="session_failed">Não foi possível iniciar o StayOn. Desbloqueie a tela e toque no bloco novamente.</string>
+    <string name="start_session">Iniciar sessão do StayOn</string>
     <string name="end_session">Encerrar sessão do StayOn</string>
     <string name="tile_section">Bloco</string>
     <string name="tile_label">Manter tela ligada</string>

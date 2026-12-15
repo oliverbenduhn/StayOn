@@ -298,6 +298,34 @@ class StayOnServiceTest {
     }
 
     @Test
+    fun appCanRestartAfterScreenOffOnceTileIsReady() {
+        settings.tileAdditionConfirmed = false
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val start = controller.get().findViewById<View>(R.id.start_session)
+            assertEquals(View.GONE, start.visibility)
+            settings.tileAdditionConfirmed = true
+            mainLooper.idle()
+            assertEquals(View.VISIBLE, start.visibility)
+
+            repeat(2) { start.performClick() }
+            repeat(2) { index ->
+                service.onStartCommand(requireNotNull(shadowOf(app).nextStartedService), 0, index + 1)
+            }
+            mainLooper.idle()
+            assertTrue(StayOnService.isActive())
+            assertEquals(View.GONE, start.visibility)
+            changeScreenState(false)
+            assertFalse(StayOnService.isActive())
+            assertEquals(StayOnService.EndReason.SCREEN_OFF, StayOnService.lastEndReason)
+            changeScreenState(true)
+            assertEquals(View.VISIBLE, start.visibility)
+            start.performClick()
+            service.onStartCommand(requireNotNull(shadowOf(app).nextStartedService), 0, 3)
+            assertTrue(StayOnService.isActive())
+        }
+    }
+
+    @Test
     fun countdownShowsSecondsAndDisappearsAtExpiry() {
         settings.durationMinutes = 15
         startSession()

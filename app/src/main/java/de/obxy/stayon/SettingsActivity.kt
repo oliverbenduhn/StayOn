@@ -18,6 +18,7 @@ import android.icu.util.MeasureUnit
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
@@ -114,6 +115,17 @@ class SettingsActivity : Activity() {
                 if (StayOnService.endActiveSession()) performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             }
         }
+        findViewById<View>(R.id.start_session).setOnClickListener {
+            if (settings.tileAdditionConfirmed && !StayOnService.isActive()) {
+                try {
+                    startForegroundService(StayOnService.startIntent(this))
+                } catch (problem: IllegalStateException) {
+                    reportSessionStartFailure(problem)
+                } catch (problem: SecurityException) {
+                    reportSessionStartFailure(problem)
+                }
+            }
+        }
         val addTileButton = findViewById<Button>(R.id.add_tile)
         addTileButton.setOnClickListener { addTile(addTileButton) }
 
@@ -127,6 +139,11 @@ class SettingsActivity : Activity() {
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
         }
+    }
+
+    private fun reportSessionStartFailure(problem: RuntimeException) {
+        Log.w("StayOnSettings", "Unable to start StayOn from the app", problem)
+        StayOnService.reportStartFailure()
     }
 
     private fun setupDurationOptions() {
@@ -432,6 +449,7 @@ class SettingsActivity : Activity() {
         val offer = if (offeringNotifications) View.VISIBLE else View.GONE
         findViewById<View>(R.id.allow_notifications).visibility = offer
         findViewById<View>(R.id.skip_notifications).visibility = offer
+        findViewById<View>(R.id.start_session).visibility = if (added && !active) View.VISIBLE else View.GONE
         if (added) findViewById<View>(R.id.tile_feedback).visibility = View.GONE
     }
 
