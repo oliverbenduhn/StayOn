@@ -45,6 +45,23 @@ class Workflow(unittest.TestCase):
                                                  text=True, env=env)
                 self.assertIn(str(sdk), result)
 
+    def test_device_provisioning_uses_an_explicit_writable_avd_home(self):
+        with tempfile.TemporaryDirectory() as work:
+            home = Path(work)
+            commands = {
+                "sdkmanager": "exit 0",
+                "avdmanager": 'touch "$ANDROID_AVD_HOME/stayon-ci.ini"',
+                "adb": "exit 42",  # Stop before starting any emulator.
+            }
+            for name, body in commands.items():
+                binary = home / name
+                binary.write_text("#!/bin/sh -eu\n" + body + "\n")
+                binary.chmod(0o755)
+            env = dict(HOME=work, GITHUB_ACTIONS="true", PATH=f"{work}:/usr/bin:/bin")
+            result = subprocess.run(["scripts/ci-emulator.sh", "37", "quick"], env=env)
+            self.assertEqual(result.returncode, 42)
+            self.assertTrue((home / ".android/avd/stayon-ci.ini").is_file())
+
     def test_only_transient_failures_are_retried_once(self):
         for message, count in (("Connection reset", 2), ("failed assertion", 1)):
             with tempfile.TemporaryDirectory() as work:

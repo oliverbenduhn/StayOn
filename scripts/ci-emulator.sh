@@ -8,7 +8,11 @@ if [[ $api == 33 ]]; then image=google_apis; fi
 if (( api >= 37 )); then api+=.0; fi
 package="system-images;android-$api;$image;x86_64"
 sdkmanager --install emulator "$package"
+# Keep the SDK tools and emulator on the same AVD directory on hosted runners.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 avdmanager create avd --force --name stayon-ci --device pixel_6 --package "$package" <<<no
+test -f "$ANDROID_AVD_HOME/stayon-ci.ini"
 export ANDROID_SERIAL=emulator-5554
 adb start-server
 "$ANDROID_HOME/emulator/emulator" -avd stayon-ci -port 5554 -no-window -no-snapshot \
