@@ -222,9 +222,9 @@ class StayOnJourneyTest {
     private fun openTile() = openQuickSettings(device, tileLabel, tileComponent)
 
     private fun toggleTileAndCheckSession(active: Boolean) {
-        device.executeShellCommand("cmd statusbar expand-settings")
-        device.waitForIdle(3_000)
-        device.executeShellCommand("cmd statusbar click-tile $tileComponent")
+        openTile()
+        clickTile(checked = !active)
+        awaitTile(checked = active)
         openSettings()
         checkSession(active)
     }
