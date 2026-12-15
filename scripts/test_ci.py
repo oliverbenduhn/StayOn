@@ -1,5 +1,6 @@
 """Regression workflow contracts, independent of GitHub and an Android device."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -28,6 +29,21 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.plan("push", "refs/tags/v2.0.0", packages),
                          ("full", [33, 34, 35, 36, 37, 38]))
 
+
+    def test_host_and_device_commands_find_android_tools_outside_path(self):
+        with tempfile.TemporaryDirectory() as work:
+            sdk = Path(work) / "Android SDK"
+            for tool in ("cmdline-tools/latest/bin/sdkmanager", "cmdline-tools/latest/bin/avdmanager",
+                         "platform-tools/adb"):
+                binary = sdk / tool
+                binary.parent.mkdir(parents=True, exist_ok=True)
+                binary.write_text('#!/bin/sh\necho "$0"\n')
+                binary.chmod(0o755)
+            env = dict(os.environ, ANDROID_HOME=str(sdk), PATH="/usr/bin:/bin")
+            for command in [["sdkmanager"], ["sh", "-ec", "avdmanager && adb"]]:
+                result = subprocess.check_output(["scripts/ci.py", "run", str(sdk / "log"), *command],
+                                                 text=True, env=env)
+                self.assertIn(str(sdk), result)
 
     def test_only_transient_failures_are_retried_once(self):
         for message, count in (("Connection reset", 2), ("failed assertion", 1)):

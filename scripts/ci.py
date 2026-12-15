@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Small, testable policy decisions for the Android workflow."""
 import json
+import os
 import re
 import sys
 import subprocess
@@ -28,6 +29,10 @@ def run(log, *command):
         r"connection (reset|timed out)|temporary failure in name resolution|read timed out|"
         r"unknownhostexception|HTTP(?: status code)?[ :]+(?:429|50[0234])|"
         r"device offline|emulator boot timeout|gradle build daemon disappeared", re.I)
+    # Hosted Ubuntu runners set ANDROID_HOME but omit the command-line tools from PATH.
+    if sdk := os.getenv("ANDROID_HOME"):
+        os.environ["PATH"] = os.pathsep.join([f"{sdk}/cmdline-tools/latest/bin",
+                                             f"{sdk}/platform-tools", os.environ["PATH"]])
     path = Path(log)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as stream:
