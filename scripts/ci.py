@@ -29,7 +29,11 @@ def run(log, *command):
         r"connection (reset|timed out)|temporary failure in name resolution|read timed out|"
         r"unknownhostexception|(?:HTTP|received)(?: status code)?[ :]+(?:429|50[0234])\b|"
         r"MavenArtifactFetcher\.java:|cmd: Failure calling service .*: Broken pipe|"
+        r"^Error with service '(?:power|alarm|statusbar)' while dumping: DEAD_OBJECT\b|"
+        r"^(?:cmd: )?Can't find service: (?:power|alarm|statusbar)\s*$|"
         r"device offline|emulator boot timeout|gradle build daemon disappeared", re.I)
+    # An error from the cleanup trap must not turn a failed assertion into a retry.
+    assertion = re.compile(r"AssertionError|^FAIL |^FAILURES!|failed assertion", re.I)
     # Hosted Ubuntu runners set ANDROID_HOME but omit the command-line tools from PATH.
     if sdk := os.getenv("ANDROID_HOME"):
         os.environ["PATH"] = os.pathsep.join([f"{sdk}/cmdline-tools/latest/bin",
@@ -38,7 +42,7 @@ def run(log, *command):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as stream:
         for attempt in (1, 2):
-            retry = False
+            retry = failed_check = False
             stream.write(f"Attempt {attempt}\n")
             with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   text=True, errors="replace") as process:
@@ -46,10 +50,12 @@ def run(log, *command):
                     print(line, end="", flush=True)
                     stream.write(line)
                     retry |= bool(transient.search(line))
+                    if assertion.search(line) and "MavenArtifactFetcher.java:" not in line:
+                        failed_check = True
                 code = process.wait()
             if code == 0:
                 return
-            if not retry or attempt == 2:
+            if failed_check or not retry or attempt == 2:
                 raise SystemExit(code)
             print("::warning::Technical failure. Retrying once.")
 
@@ -57,7 +63,8 @@ def run(log, *command):
 def summary(profile, result, log):
     host = profile == "host"
     version = re.search(r'versionName = .*getOrElse\("([^"]+)"\)', Path("app/build.gradle.kts").read_text())[1]
-    platform = "Ubuntu 24.04 · JVM / Robolectric" if host else f"Android {int(profile)-20} · API {profile} · Pixel 6 x86_64"
+    device = "Pixel 5 · 720×1600 · 320 dpi" if profile == "37" else "Pixel 6"
+    platform = "Ubuntu 24.04 · JVM / Robolectric" if host else f"Android {int(profile)-20} · API {profile} · {device} x86_64"
     print(f"## StayOn {version} · {platform}\n")
     print("| Prüffall | Ergebnis |\n|---|---|")
     status = {"success": "bestanden", "failure": "fehlgeschlagen"}.get(result, "ungeprüft")

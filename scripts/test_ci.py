@@ -50,7 +50,11 @@ class Workflow(unittest.TestCase):
             home = Path(work)
             commands = {
                 "sdkmanager": "exit 0",
-                "avdmanager": 'touch "$ANDROID_AVD_HOME/stayon-ci.ini"',
+                "avdmanager": """
+                    mkdir "$ANDROID_AVD_HOME/stayon-ci.avd"
+                    echo "$@" > "$ANDROID_AVD_HOME/stayon-ci.ini"
+                    echo hw.lcd.width=1080 > "$ANDROID_AVD_HOME/stayon-ci.avd/config.ini"
+                """,
                 "adb": "exit 42",  # Stop before starting any emulator.
             }
             for name, body in commands.items():
@@ -60,7 +64,48 @@ class Workflow(unittest.TestCase):
             env = dict(HOME=work, GITHUB_ACTIONS="true", PATH=f"{work}:/usr/bin:/bin")
             result = subprocess.run(["scripts/ci-emulator.sh", "37", "quick"], env=env)
             self.assertEqual(result.returncode, 42)
-            self.assertTrue((home / ".android/avd/stayon-ci.ini").is_file())
+            avd = home / ".android/avd"
+            self.assertIn("--device pixel_5", (avd / "stayon-ci.ini").read_text())
+            config = (avd / "stayon-ci.avd/config.ini").read_text().splitlines()
+            self.assertNotIn("hw.lcd.width=1080", config)
+            for entry in ("hw.lcd.height=1600", "hw.lcd.width=720", "hw.lcd.density=320", "hw.keyboard=yes"):
+                self.assertIn(entry, config)
+            summary = subprocess.check_output(["scripts/ci.py", "summary", "37", "failure", str(home / "log")],
+                                              text=True)
+            self.assertIn("Pixel 5", summary)
+            self.assertIn("720×1600", summary)
+            self.assertIn("320 dpi", summary)
+
+    def test_boot_waits_for_stable_android_services(self):
+        with tempfile.TemporaryDirectory() as work:
+            home = Path(work)
+            (home / "build").mkdir()
+            commands = {
+                "sdkmanager": "exit 0",
+                "avdmanager": 'touch "$ANDROID_AVD_HOME/stayon-ci.ini"',
+                "emulator/emulator": "exec /bin/sleep 60",
+                "sleep": "exit 0",
+                "adb": """
+                    case "$*" in
+                        "shell getprop sys.boot_completed") echo 1 ;;
+                        "shell getprop ro.build.version.sdk") echo 33 ;;
+                        "shell service check alarm")
+                            if [ ! -f sampled ]; then touch sampled; echo "Service alarm: not found"; exit; fi
+                            echo ready >> ready
+                            echo "Service alarm: found" ;;
+                        "shell service check "*) echo "Service $4: found" ;;
+                    esac
+                """,
+                "scripts/device-regression.sh": 'test "$(wc -l < ready)" -ge 2',
+            }
+            for name, body in commands.items():
+                binary = home / name
+                binary.parent.mkdir(exist_ok=True)
+                binary.write_text("#!/bin/sh -eu\n" + body + "\n")
+                binary.chmod(0o755)
+            env = dict(HOME=work, ANDROID_HOME=work, GITHUB_ACTIONS="true", PATH=f"{work}:/usr/bin:/bin")
+            subprocess.run([Path("scripts/ci-emulator.sh").resolve(), "33", "quick"],
+                           cwd=work, env=env, check=True, timeout=5)
 
     def test_only_transient_failures_are_retried_once(self):
         for message, count in (
@@ -69,12 +114,20 @@ class Workflow(unittest.TestCase):
             ("Received status code 403 from server: Forbidden", 1),
             ("java.lang.AssertionError at MavenArtifactFetcher.java:130", 2),
             ("cmd: Failure calling service activity: Broken pipe (32)", 2),
+            ("Error with service 'power' while dumping: DEAD_OBJECT", 2),
+            ("Can't find service: alarm", 2),
+            ("cmd: Can't find service: statusbar", 2),
+            ("Can't find service: custom", 1),
+            ("java.lang.AssertionError: DEAD_OBJECT", 1),
+            ("java.lang.AssertionError: device offline", 1),
+            ("FAIL expected yes, WakeLock=no, alarm=no\ncmd: Can't find service: statusbar", 1),
+            ("java.lang.AssertionError: wrong value\nError with service 'power' while dumping: DEAD_OBJECT", 1),
             ("failed assertion", 1),
         ):
             with tempfile.TemporaryDirectory() as work:
                 log = Path(work) / "attempts"
                 result = subprocess.run(["scripts/ci.py", "run", str(log), "sh", "-c",
-                                         f"echo '{message}'; exit 1"])
+                                         'printf "%s\n" "$1"; exit 1', "test", message])
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(log.read_text().count(message), count)
 
