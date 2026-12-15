@@ -30,7 +30,7 @@ def tagged_commit(tag):
     return commit
 
 
-def archive_inputs(root):
+def archive_inputs(root, stage_dir):
     require(not os.getenv("CI") and not root.is_relative_to(Path.cwd()), "Use a private local archive")
     meta = json.loads((root / "provenance.json").read_text())
     version = meta["version"]
@@ -38,27 +38,34 @@ def archive_inputs(root):
     tag = "v" + version
     commit = tagged_commit(tag)
     require(commit == meta["commit"], "Wrong build commit")
-    apk = root / f"StayOn-{version}.apk"
+    # Freeze public files before validation so the upload cannot pick up later edits.
+    def snapshot(name):
+        target = stage_dir / name
+        target.write_bytes((root / name).read_bytes())
+        return target
+
+    apk = snapshot(f"StayOn-{version}.apk")
     identity = release.verify(apk, version)
     require(identity.items() <= meta.items(), "Candidate differs from the signed build")
-    checksum = root / (apk.name + ".sha256")
+    checksum = snapshot(apk.name + ".sha256")
     require(checksum.read_text() == f"{identity['sha256']}  {apk.name}\n", "Checksum file differs")
     mapping = root / "mapping.txt"
     require(mapping.stat().st_size and release.sha256(mapping) == meta["mappingSha256"]
             and meta["buildTools"] and meta["gradle"], "Check mapping and build provenance")
     form = root / "acceptance.json"
     measurements = root / "measurements.json"
-    for path in [form, measurements, root / "recovery.md", root / "changes.de.md", root / "changes.en.md"]:
+    for path in [form, measurements, root / "recovery.md"]:
+        require(path.read_text().strip(), f"Empty {path.name}")
+    changes = [snapshot("changes.de.md"), snapshot("changes.en.md")]
+    for path in changes:
         require(path.read_text().strip(), f"Empty {path.name}")
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
         status = acceptance.report(apk, version, form, measurements)
     require(status == 0, "Acceptance blocked. Run scripts/acceptance.py report for details")
-    report = root / "report.md"
+    report = snapshot("report.md")
     require(output.getvalue() == report.read_text(), "Report changed. Regenerate and review it first")
-    return tag, {**identity, "tag": tag, "commit": commit}, [
-        apk, checksum, report, root / "changes.de.md", root / "changes.en.md"
-    ]
+    return tag, {**identity, "tag": tag, "commit": commit}, [apk, checksum, report, *changes]
 
 
 def api(route):
@@ -107,15 +114,12 @@ def remote_draft(tag, notes):
     return assets
 
 
-def stage(tag, meta, assets, run, upload):
+def stage(root, run, upload):
     with tempfile.TemporaryDirectory() as work:
         stage_dir = Path(work)
-        staged = []
-        for source in assets:
-            target = stage_dir / source.name
-            target.write_bytes(source.read_bytes())
-            staged.append(target)
-        require(release.sha256(staged[0]) == meta["sha256"], "APK changed")
+        tag, meta, staged = archive_inputs(root, stage_dir)
+        check_upgrade(meta)
+        check_run(tag, meta["commit"], run)
         public = stage_dir / "provenance.json"
         public.write_text(json.dumps({**meta, "regression": f"https://github.com/{REPO}/actions/runs/{run}"},
                                      indent=2) + "\n")
@@ -160,11 +164,7 @@ def main():
         check_run(args.target, commit, args.run)
         print(f"Verified regression for {args.target} at {commit}")
         return
-    root = Path(args.target).resolve()
-    tag, metadata, assets = archive_inputs(root)
-    check_upgrade(metadata)
-    check_run(tag, metadata["commit"], args.run)
-    stage(tag, metadata, assets, args.run, args.draft)
+    stage(Path(args.target).resolve(), args.run, args.draft)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ import re
 import subprocess
 import time
 
+from tile import wait_for_tile
+
 APP = "de.obxy.stayon"
 ACTIVITY = APP + "/.SettingsActivity"
 TILE = APP + "/.StayOnTileService"
@@ -46,10 +48,7 @@ def measure(serial, apk):
     def toggle(active):
         shell("cmd", "statusbar", "expand-settings")
         try:
-            def bound():
-                dump = shell("dumpsys", "activity", "services", TILE)
-                return TILE in dump and "received=true hasBound=true" in dump
-            wait(bound, "Tile not bound. Check Quick Settings.")
+            wait_for_tile(shell, TILE)
             if held() == active:
                 raise SystemExit("Session state changed during measurement")
             shell("cmd", "statusbar", "click-tile", TILE)
