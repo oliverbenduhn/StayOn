@@ -297,6 +297,7 @@ class StayOnService : Service() {
         internal fun toggleIntent(context: Context): Intent =
             Intent(context, StayOnService::class.java).setAction(ACTION_TOGGLE)
 
+        // Resolve expiry before reporting state because Android can defer the alarm.
         private inline fun <T : Any> withActiveSession(action: (StayOnService, Long?) -> T): T? {
             val service = activeService ?: return null
             val deadline = service.checkExpiry()

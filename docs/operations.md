@@ -23,6 +23,8 @@ Für StayOn 2.0 gilt das [Freigabeverfahren aus #25](https://github.com/oliverbe
 
 Nur ein bewusst gesetzter Versions-Tag `vX.Y.Z` startet die Release-Prüfung. Der [Regressionsworkflow](../.github/workflows/regression.yml) führt dafür die volle Matrix aus. Andere Auslöser der Regression erteilen keine Release-Freigabe. Der Tag muss lokal und auf GitHub auf denselben Commit zeigen. Vor dem Signieren diesen Commit auschecken und `RUN_ID` auf die numerische Lauf-ID aus der URL des erfolgreichen Tag-Laufs setzen. Die GitHub CLI `gh` muss Zugriff auf das Repository haben.
 
+Für einen lokalen Build ohne Signierung stehen die Gradle-Aufgaben im [Quickstart](../README.de.md#lokal-bauen-und-starten) und in der [Teststrategie](testing.md#jvm-und-apk).
+
 Der lokale, ausschließlich für den Eigentümer zugängliche Ordner `STAYON_SIGNING_DIR` enthält den bisherigen Keystore `release.p12` und die Passwortdatei `password`. Beide bleiben außerhalb von Git, CI und Release-Archiv. Das Skript baut aus einer separaten Kopie des geprüften Commits. Es kontrolliert Alignment, Signatur, Zertifikat, App-ID, Mindest-API, Offline-Vertrag, Versionsname und Versionscode. Die Prüfsumme bezieht sich auf die signierte Datei. Im neuen Zielverzeichnis liegen außerdem das passende R8-Mapping und die Build-Herkunft.
 
 ```sh

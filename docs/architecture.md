@@ -28,13 +28,17 @@ sequenceDiagram
         Service->>Service: onStartCommand
         alt startedAt ist null
             Service->>Service: startSession(), startForeground(), WakeLock
-            Service->>Service: startedAt setzen und scheduleExpiry()
+            Service->>Service: startedAt und activeService setzen, dann scheduleExpiry()
+            Service->>Tile: refresh() für die lauschende Kachel
+            Tile->>Service: isActive() prüft auch den Ablauf
         else startedAt bereits gesetzt
             Service->>Service: endSession() und clearSession()
         end
     end
-    Service->>Tile: refresh() für die lauschende Kachel
-    Tile->>Service: isActive() prüft auch den Ablauf
+    opt clearSession() wurde ausgeführt
+        Service->>Tile: refresh() im nächsten Handler-Durchlauf
+        Tile->>Service: isActive() prüft auch den Ablauf
+    end
 ```
 
 Der Kachelklick beendet eine aktive Sitzung direkt. Mehrere Klicks vor dem asynchronen Dienststart können mehrere `ACTION_TOGGLE`-Intents einreihen. Bei deren Verarbeitung entscheidet `onStartCommand` anhand von `startedAt`, ob die Sitzung startet oder endet. `clearSession()` entfernt Timer und Alarm, gibt den WakeLock frei, entfernt die Foreground-Benachrichtigung und leert den Sitzungszustand. Die Kachelaktualisierung folgt danach über den Handler, da bereits die Zustandsabfrage ein Sitzungsende auslösen kann.
@@ -71,13 +75,13 @@ Die Benachrichtigung nutzt den Kanal `session`. Ein Tipp auf ihren Inhalt öffne
 | `notificationPermissionDenied` | `notification_permission_denied` | `Boolean` | `false` | Merkt eine vom Berechtigungsdialog gemeldete Ablehnung. Sobald Android keine weitere Nachfrage anbietet, zeigt die App den Weg in die Android-Einstellungen. |
 | `notificationOfferShown` | `notification_offer_shown` | `Boolean` | `false` | Verhindert eine erneute automatische Nachfrage nach der Kacheleinrichtung oder einer manuellen Berechtigungsanfrage. |
 | `tileAdditionConfirmed` | `tile_addition_confirmed` | `Boolean` | `false` | Zeigt nach der Bestätigung „Bereit“ an. Android-Ereignisse zum Hinzufügen und Entfernen aktualisieren den Wert. |
-| Erfasster Kachelstatus | `tile_presence_tracked` | `Boolean` | `false` | Eine Bestätigung aus Versionen ohne Erfassung von Kachelentfernungen gilt erst nach einer erneuten Android-Bestätigung. |
+| `KEY_TILE_PRESENCE_TRACKED` | `tile_presence_tracked` | `Boolean` | `false` | `tileAdditionConfirmed` setzt beide Kachelschlüssel gemeinsam und meldet Präsenz, wenn beide wahr sind. Nach einem Update von einer Version ohne diesen Schlüssel gilt die Kachel erst nach erneuter Erfassung durch Android als vorhanden. |
 
 Die Integrität der auswählbaren Dauer ergibt sich aus `durationChoices` in der Oberfläche. Der Preference-Setter validiert den Wert nicht separat. `expiryAt()` setzt für jeden positiven gespeicherten Wert eine Zeitgrenze. Es gibt keine Datenbank, Beziehungen zwischen Datensätzen oder Schemamigrationen. App-Updates übernehmen die vorhandenen Werte über dieselben Schlüssel und Typen.
 
 `startedAt` ist der flüchtige Sitzungsbeginn in Millisekunden nach `SystemClock.elapsedRealtime()`. Bei positiver Dauer berechnet der Dienst den Ablauf als `startedAt + durationMinutes * 60_000L`. Wählt man nach zehn Minuten einer 30-Minuten-Sitzung eine Dauer von 15 Minuten, bleiben fünf Minuten. Der Wechsel zu **Unbegrenzt** entfernt die Zeitgrenze. Eine bereits erreichte neue Grenze beendet die Sitzung sofort.
 
-`currentSession()` liefert bei aktiver Sitzung eine Momentaufnahme. `totalMillis` und `remainingMillis` bleiben bei unbegrenzter Einschaltdauer leer. Nach dem Ende gibt `lastEndReason` Auskunft über Ablauf, Sperren, Kachel, Benachrichtigung, App, Dienstende oder einen fehlgeschlagenen Start. Beim nächsten erfolgreichen Start, bei erneuter Kachelbestätigung und beim Prozessneustart entfällt dieser Hinweis. Ein Prozessabbruch ohne `onDestroy()` hinterlässt keinen Beendigungsgrund.
+`currentSession()` liefert bei aktiver Sitzung eine Momentaufnahme und sonst `null`. `isActive()` und `currentSession()` prüfen den Ablauf und räumen eine abgelaufene Sitzung auf. `endActiveSession()` liefert `true`, wenn der Aufruf eine noch aktive Sitzung beendet. Ist die Zeitgrenze bereits erreicht, räumt der Aufruf die alte Sitzung auf und liefert `false`. Ein solcher Kachelklick reiht damit den Start einer neuen Sitzung ein. `totalMillis` und `remainingMillis` bleiben bei unbegrenzter Einschaltdauer leer. Nach dem Ende gibt `lastEndReason` Auskunft über Ablauf, Sperren, Kachel, Benachrichtigung, App, Dienstende oder einen fehlgeschlagenen Start. Beim nächsten erfolgreichen Start, bei erneuter Kachelbestätigung und beim Prozessneustart entfällt dieser Hinweis. Ein Prozessabbruch ohne `onDestroy()` hinterlässt keinen Beendigungsgrund.
 
 Die sichtbare Activity liest den Sitzungszustand und die Zeitgrenze vom Dienst. Sie rundet angebrochene Sekunden auf, aktualisiert Countdown und Restzeitbalken an Sekundengrenzen und entfernt den Callback beim Pausieren. Bei einer unbegrenzten Sitzung entfällt die periodische Aktualisierung. Beim Fokussieren erhält die Bedienungshilfe die Restzeit ohne laufende Ansagen. Der Dienst meldet Start, Ende und Änderungen der Zeitgrenze asynchron an die Activity. Sie beendet eine aktive Sitzung über denselben Dienstpfad wie die Kachel. Während die Seite sichtbar ist, aktualisieren Preference-Ereignisse die Kachelbestätigung.
 
