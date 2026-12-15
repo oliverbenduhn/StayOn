@@ -94,6 +94,9 @@ if args[0] == "api":
     elif route == "git/ref/tags/v2.0.0":
         data = dict(object=dict(type="commit", sha=os.environ["COMMIT"]))
     elif route == "releases/latest":
+        if os.getenv("MUTATE"):
+            for name in json.loads(os.environ["MUTATE"]):
+                (file.parent / "archive" / name).write_bytes(b"private replacement")
         data = dict(tag_name=os.getenv("LATEST", "v1.1.3"))
     elif route.startswith("releases?"):
         data = releases
@@ -118,6 +121,20 @@ elif args[:2] == ["release", "upload"]:
 else:
     sys.exit("Unexpected write " + str(args))
 """)
+
+    def test_upload_preserves_verified_files_during_network_checks(self):
+        self.complete()
+        names = ["report.md", self.apk.name + ".sha256", "changes.de.md", "changes.en.md"]
+        hashes = {name: "sha256:" + hashlib.sha256((self.archive / name).read_bytes()).hexdigest()
+                  for name in names}
+        self.env["MUTATE"] = json.dumps(names)
+        result = self.invoke("--draft")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        remote = json.loads((self.root / "remote.json").read_text())[0]
+        self.assertNotIn("private replacement", remote["body"])
+        uploaded = {item["name"]: item["digest"] for item in remote["assets"]}
+        for name, digest in hashes.items():
+            self.assertEqual(digest, uploaded[name])
 
     def test_incomplete_or_failed_workflow_is_rejected(self):
         self.complete()

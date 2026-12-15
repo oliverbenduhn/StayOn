@@ -56,31 +56,57 @@ session() {
     echo "FAIL expected $1, WakeLock=$held, alarm=$scheduled" >&2
     return 1
 }
+wait_for_tile() {
+    local tiles attempt
+    for attempt in {1..30}; do
+        tiles=$(shell settings get secure sysui_qs_tiles)
+        if [[ ,$tiles, == *",custom($tile),"* ]]; then return; fi
+        sleep 0.5
+    done
+    echo "Quick Settings did not register $tile" >&2
+    return 1
+}
+
+tile_bound() {
+    # A different service may already have a binding in the same dump.
+    shell dumpsys activity services "$tile" | awk -v tile="$tile" '
+        $1 == "*" && $2 ~ /^ServiceRecord[{]/ { target = ($4 == tile || $4 == tile "}") }
+        target && /received=true hasBound=true/ { bound = 1 }
+        END { exit !bound }
+    '
+}
+
+click_tile() {
+    local attempt
+    # Opening the shade can race the transition to Home, and a newly added tile
+    # has a transient binding before System UI starts listening. Never repeat a tap.
+    for attempt in {1..30}; do
+        if (( attempt % 6 == 1 )); then shell cmd statusbar expand-settings; fi
+        if tile_bound; then
+            sleep 0.5
+            if tile_bound; then
+                shell cmd statusbar click-tile "$tile"
+                return
+            fi
+        fi
+        sleep 0.5
+    done
+    echo "Quick Settings did not bind $tile" >&2
+    return 1
+}
 
 reset_app
 # Leaves a 30-minute limit selected, so the active session must have an expiry alarm.
 instrument StayOnVisualAuditTest#durationRowsHaveUsableTouchTargetsAndSelectionStaysInPlace
+echo "RUN tile start and cleanup on API $api"
 shell input keyevent HOME
 shell cmd statusbar add-tile "$tile"
 trap 'shell cmd statusbar collapse; shell cmd statusbar remove-tile "$tile"; shell am force-stop "$app"' EXIT
-open_tile() {
-    local services
-    shell cmd statusbar expand-settings
-    for attempt in {1..20}; do
-        services=$(shell dumpsys activity services "$tile")
-        if [[ $services == *'received=true hasBound=true'* ]]; then return; fi
-        sleep 0.5
-    done
-    echo "Tile not bound" >&2
-    return 1
-}
-open_tile
+wait_for_tile
 session no
-shell cmd statusbar click-tile "$tile"
+click_tile
 session yes
-# Android 14 can require a foreground activity, which collapses Quick Settings.
-if [[ $api == 34 ]]; then open_tile; fi
-shell cmd statusbar click-tile "$tile"
+click_tile
 session no
 echo "PASS tile start and cleanup on API $api"
 
