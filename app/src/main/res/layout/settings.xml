@@ -34,17 +34,26 @@
             android:visibility="gone"
             android:textColor="@color/session_ink" />
 
-        <TextView
-            android:id="@+id/session_detail"
-            style="@style/SheetText.Title"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="18sp"
-            android:autoSizeMaxTextSize="46sp"
-            android:autoSizeStepGranularity="1sp"
-            android:textSize="46sp"
-            android:maxLines="1"
-            android:accessibilityHeading="false"
-            android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/session_time_accessibility"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="yes"
+            android:screenReaderFocusable="true"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/session_detail"
+                style="@style/SheetText.Title"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="18sp"
+                android:autoSizeMaxTextSize="46sp"
+                android:autoSizeStepGranularity="1sp"
+                android:textSize="46sp"
+                android:maxLines="1"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <ProgressBar
             android:id="@+id/session_progress"

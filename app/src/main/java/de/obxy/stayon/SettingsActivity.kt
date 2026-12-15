@@ -12,6 +12,9 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Icon
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -19,6 +22,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.ImageView
@@ -39,6 +43,8 @@ class SettingsActivity : Activity() {
     private var mascotResource = 0
     private lateinit var sessionState: TextView
     private lateinit var sessionDetail: TextView
+    private lateinit var sessionTimeAccessibility: View
+    private var countdownSeconds = 0L
     private lateinit var sessionProgress: ProgressBar
     private lateinit var endSession: Button
     private val refreshSession = Runnable { showSession() }
@@ -80,13 +86,27 @@ class SettingsActivity : Activity() {
         sessionState = findViewById(R.id.session_state)
         sessionDetail = findViewById(R.id.session_detail)
         sessionProgress = findViewById(R.id.session_progress)
-        // Provide the remaining time on demand. Only the status is a live region.
-        sessionDetail.accessibilityDelegate = object : View.AccessibilityDelegate() {
+        sessionTimeAccessibility = findViewById(R.id.session_time_accessibility)
+        // Keep the spoken value stable while focused. The visual timer still advances.
+        sessionTimeAccessibility.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            private var focusedLabel: CharSequence? = null
+
+            private fun label(): CharSequence =
+                if (sessionProgress.visibility == View.VISIBLE) {
+                    getString(R.string.session_remaining, spokenDuration(countdownSeconds))
+                } else sessionDetail.text
+
+            override fun sendAccessibilityEventUnchecked(host: View, event: AccessibilityEvent) {
+                when (event.eventType) {
+                    AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED -> focusedLabel = label()
+                    AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED -> focusedLabel = null
+                }
+                super.sendAccessibilityEventUnchecked(host, event)
+            }
+
             override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                 super.onInitializeAccessibilityNodeInfo(host, info)
-                if (sessionProgress.visibility == View.VISIBLE) {
-                    info.contentDescription = getString(R.string.session_remaining, sessionDetail.text)
-                }
+                info.contentDescription = focusedLabel ?: label()
             }
         }
         endSession = findViewById<Button>(R.id.end_session).apply {
@@ -235,10 +255,21 @@ class SettingsActivity : Activity() {
         else -> resources.getQuantityString(R.plurals.duration_minutes, minutes, minutes)
     }
 
+    private fun spokenDuration(seconds: Long): String {
+        val measures = buildList {
+            if (seconds >= 3600) add(Measure(seconds / 3600, MeasureUnit.HOUR))
+            if (seconds / 60 % 60 != 0L) add(Measure(seconds / 60 % 60, MeasureUnit.MINUTE))
+            if (seconds % 60 != 0L || isEmpty()) add(Measure(seconds % 60, MeasureUnit.SECOND))
+        }
+        return MeasureFormat.getInstance(resources.configuration.locales[0], MeasureFormat.FormatWidth.WIDE)
+            .formatMeasures(*measures.toTypedArray())
+    }
+
     private fun showSession() {
         sessionDetail.removeCallbacks(refreshSession)
         val session = StayOnService.currentSession()
         val active = session != null
+        sessionTimeAccessibility.visibility = if (active) View.VISIBLE else View.GONE
         sessionProgress.visibility = if (session?.deadline != null) View.VISIBLE else View.GONE
         endSession.visibility = if (active) View.VISIBLE else View.GONE
         showTileConfirmation(active)
@@ -276,6 +307,7 @@ class SettingsActivity : Activity() {
         }
 
         val seconds = (remaining + 999) / 1000
+        countdownSeconds = seconds
         val locale = resources.configuration.locales[0]
         sessionDetail.text = if (seconds >= 3600) {
             String.format(locale, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)

@@ -84,7 +84,7 @@ class StayOnVisualAuditTest {
             toggleTile(component)
             openSettings()
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text(context.getString(R.string.tile_active))), TIMEOUT))
-            assertTrue(device.wait(Until.hasObject(By.res(app, "session_detail").text(java.util.regex.Pattern.compile("15:00|14:[0-5][0-9]"))), TIMEOUT))
+            assertTrue(device.wait(Until.hasObject(By.res(app, "session_time_accessibility").desc(java.util.regex.Pattern.compile("(?i).*(?:14|15) minute.*"))), TIMEOUT))
             capture("session-active")
             openAndroidSettings()
             SystemClock.sleep(17_000)
@@ -97,7 +97,7 @@ class StayOnVisualAuditTest {
             awaitDisplaySleep("Display blieb nach Sitzungsende über den System-Timeout hinaus an")
             openSettings()
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text(context.getString(R.string.session_tile))), TIMEOUT))
-            assertFalse(device.hasObject(By.res(app, "session_detail")))
+            assertFalse(device.hasObject(By.res(app, "session_time_accessibility")))
         } finally {
             endSession()
             restore("system", "screen_off_timeout", timeout)

@@ -172,9 +172,22 @@ class StayOnServiceTest {
             controller.resume()
             assertEquals("01:00:00", detail.text.toString())
             assertEquals(0.5, progress.progress.toDouble() / progress.max, 0.001)
-            assertEquals("01:00:00 verbleibend", detail.createAccessibilityNodeInfo().contentDescription)
+            val spoken = activity.findViewById<View>(R.id.session_time_accessibility)
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, detail.importantForAccessibility)
+            assertEquals("1 Stunde verbleibend", spoken.createAccessibilityNodeInfo().contentDescription)
+            shadowOf(activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)).setEnabled(true)
+            spoken.accessibilityDelegate.sendAccessibilityEventUnchecked(spoken, android.view.accessibility.AccessibilityEvent(
+                android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
+            ))
             mainLooper.idleFor(Duration.ofSeconds(1))
             assertEquals("59:59", detail.text.toString())
+            assertEquals("1 Stunde verbleibend", spoken.createAccessibilityNodeInfo().contentDescription)
+            spoken.accessibilityDelegate.sendAccessibilityEventUnchecked(spoken, android.view.accessibility.AccessibilityEvent(
+                android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED
+            ))
+            val refreshedLabel = spoken.createAccessibilityNodeInfo().contentDescription.toString()
+            assertTrue(refreshedLabel.contains("59 Minuten"))
+            assertTrue(refreshedLabel.contains("59 Sekunden"))
             activity.findViewById<View>(R.id.end_session).performClick()
             mainLooper.idle()
             assertEquals(View.GONE, progress.visibility)
