@@ -54,7 +54,7 @@ Die [Gerätematrix](specification.md) und der [Freigabebericht](acceptance.md) b
 
 ## GitHub Actions
 
-[StayOn regression](../.github/workflows/regression.yml) führt die Basisprüfungen für jeden Branch-Push und Pull Request aus, einschließlich Dokumentationsänderungen. Der erste Tag jedes Monats, ein manueller Start und Versions-Tags mit Präfix `v` lösen die vollständige Regression aus. Am 8., 15. und 22. jedes Monats prüft der Workflow zusätzlich den stabilen SDK-Kanal. Sobald eine weitere stabile Hauptversion verfügbar ist, startet auch dieser Lauf die vollständige Regression mit der erweiterten Matrix. Fehlt ein erforderliches Systembild, bleibt die Prüfung rot.
+[StayOn regression](../.github/workflows/regression.yml) führt die Basisprüfungen für jeden Branch-Push und Pull Request aus, einschließlich Dokumentationsänderungen. Der erste Tag jedes Monats, ein manueller Start und Versions-Tags im Format `vX.Y.Z` lösen die vollständige Regression aus. Am 8., 15. und 22. jedes Monats prüft der Workflow zusätzlich den stabilen SDK-Kanal. Sobald eine weitere stabile Hauptversion verfügbar ist, startet auch dieser Lauf die vollständige Regression mit der erweiterten Matrix. Fehlt ein erforderliches Systembild, bleibt die Prüfung rot.
 
 Die Jobs verwenden öffentliche Standardrunner mit Ubuntu 24.04, ausschließlich Leserechte für den Quellcode und keinen Release-Schlüssel. Vor der Einrichtung wurden der öffentliche Projektstatus, aktivierte Actions, 10 GB Cachelimit und ein leerer Artefaktspeicher geprüft. Der Workflow richtet keinen Cache ein. Die Debug-APKs stehen den Gerätejobs einen Tag zur Verfügung. Berichte, Fehlerprotokolle und Bildvergleiche bleiben 14 Tage verfügbar. Vor einer Änderung der Sichtbarkeit oder Runner die Kosten erneut prüfen.
 

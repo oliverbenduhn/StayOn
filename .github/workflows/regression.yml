@@ -2,7 +2,7 @@ name: StayOn regression
 "on":
   push:
     branches: ['**']
-    tags: ['v*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
   schedule:
@@ -47,7 +47,7 @@ jobs:
           git diff --exit-code -- docs/privacy/
           python3 scripts/test_ci.py
           python3 scripts/test_acceptance.py
-          if [[ -f scripts/test_draft.py ]]; then python3 scripts/test_draft.py; fi
+          python3 scripts/test_draft.py
       - name: Build, lint, test, compare UI and check APK
         if: steps.plan.outputs.scope != 'watch'
         env:

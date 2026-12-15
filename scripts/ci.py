@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 
 def plan(event, ref):
-    if event in {"schedule", "workflow_dispatch", "watch"} or ref.startswith("refs/tags/v"):
+    if event in {"schedule", "workflow_dispatch", "watch"} or re.fullmatch(r"refs/tags/v[0-9]+\.[0-9]+\.[0-9]+", ref):
         # sdkmanager --list --channel=0 can include previews, extensions and minor releases.
         platforms = re.findall(r"^\s*platforms;android-(\d+)(?:\.0)?\s+\|", sys.stdin.read(), re.M)
         if not platforms:
