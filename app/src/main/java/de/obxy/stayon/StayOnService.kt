@@ -50,6 +50,7 @@ class StayOnService : Service() {
         when (key) {
             StayOnSettings.KEY_DURATION -> {
                 scheduleExpiry()
+                if (startedAt != null) updateNotification()
                 postSessionUpdateIfActive()
             }
             StayOnSettings.KEY_NOTIFICATION_ACTION -> updateNotification()
@@ -116,6 +117,7 @@ class StayOnService : Service() {
             return
         }
         scheduleExpiry()
+        if (startedAt != null) updateNotification()
         StayOnTileService.refresh()
         postSessionUpdateIfActive()
     }
@@ -227,6 +229,18 @@ class StayOnService : Service() {
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+
+        val deadline = expiryAt()
+        if (deadline != null) {
+            // Notification.when uses wall time. Session expiry uses the monotonic clock.
+            val remaining = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+            notification.setWhen(System.currentTimeMillis() + remaining)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+        } else if (startedAt != null) {
+            notification.setContentText(getString(R.string.duration_unlimited))
+        }
 
         if (settings.notificationAction) {
             val stop = PendingIntent.getService(

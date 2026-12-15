@@ -462,6 +462,27 @@ class StayOnServiceTest {
     }
 
     @Test
+    fun notificationCountsDownFromOriginalStartAndShowsUnlimitedWithoutClock() {
+        settings.durationMinutes = 30
+        val start = System.currentTimeMillis()
+        startSession()
+        fun notification() = requireNotNull(currentNotification())
+        assertTrue(notification().extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertTrue(notification().extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        assertTrue(kotlin.math.abs(start + 30 * 60_000 - notification().`when`) < 1_000)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(10))
+        settings.durationMinutes = 15
+        mainLooper.idle()
+        assertTrue(kotlin.math.abs(System.currentTimeMillis() + 5 * 60_000 - notification().`when`) < 1_000)
+
+        settings.durationMinutes = 0
+        mainLooper.idle()
+        assertFalse(notification().extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertEquals("Unbegrenzt", notification().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+    }
+
+    @Test
     fun notificationActionCanBeHiddenAndRestoredAndItsIntentStopsTheSession() {
         startSession()
         assertEquals(R.drawable.ic_coffee_hot, requireNotNull(currentNotification()).smallIcon.resId)
