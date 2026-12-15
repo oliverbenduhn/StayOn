@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
@@ -66,7 +67,11 @@ class SettingsActivity : Activity() {
         showingTileSuccess = offeringNotifications
         findViewById<View>(R.id.settings_content).setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            // ScrollView can scroll keyboard focus underneath its own padding.
+            // Keep the whole scrolling viewport inside the safe area instead.
+            view.layoutParams = (view.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                setMargins(bars.left, bars.top, bars.right, bars.bottom)
+            }
             insets
         }
         mascot = findViewById(R.id.mascot)
