@@ -11,6 +11,8 @@ Die [Spezifikation](specification.md) definiert das erwartete Verhalten. Für ei
 
 ## JVM und APK
 
+Führe die Befehle im Repository-Stamm mit dem SDK aus dem [Quickstart](../README.de.md#lokal-bauen-und-starten) aus.
+
 ```sh
 scripts/check-translations.py
 python3 scripts/privacy-pages.py
@@ -19,7 +21,7 @@ git diff --exit-code -- docs/privacy/
 scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Der JVM-Testbericht liegt unter `app/build/reports/tests/testDebugUnitTest/index.html`. Bei der Einrichtung prüft `TileSetupTest` die einmalige Nachfrage. `StayOnServiceTest` deckt Countdown und Sitzungsende ab. Die beiden Regressionen aus Commit `a81bb9f` betreffen die Verarbeitung zweier eingereihter Kachelklicks sowie die Kachelabfrage bei abgelaufener Sitzung und verspätetem Alarm. Der Test erwartet eine asynchrone Kachelaktualisierung und kontrolliert den Hauptthread ohne Wartezeit. Die Dienststartzweige laufen unter API 33 und 34. Die Android-System-UI-Tests prüfen die Einbindung in Android auf einem laufenden Gerät.
+Der JVM-Testbericht liegt unter `app/build/reports/tests/testDebugUnitTest/index.html`. `SettingsActivityTest` prüft unter anderem die Berechtigungsdialoge und die Aktualisierung der Kachelbestätigung. Bei der Einrichtung prüft `TileSetupTest` die einmalige Nachfrage. `StayOnServiceTest` deckt Countdown und Sitzungsende ab. Die beiden Regressionen aus Commit `a81bb9f` betreffen die Verarbeitung zweier eingereihter Kachelklicks sowie die Kachelabfrage bei abgelaufener Sitzung und verspätetem Alarm. Der Test erwartet eine asynchrone Kachelaktualisierung und kontrolliert den Hauptthread ohne Wartezeit. Die Dienststartzweige laufen unter API 33 und 34. Die Android-System-UI-Tests prüfen die Einbindung in Android auf einem laufenden Gerät.
 
 ## Android-System-UI
 
@@ -39,7 +41,7 @@ Ersetze `emulator-5554` durch die Seriennummer des gewünschten Emulators. Auf A
 | --- | --- | --- |
 | Erstinstallation und Update | Voreinstellungen sowie Kompatibilität der Preference-Schlüssel und -Typen | Manuelle Installation und Update mit zwei signierten Release-APKs |
 | Kachel | Hinzufügen über Android, Start und Ende, Zustandswechsel und eingereihte Klicks | Zwei schnelle tatsächliche Tipps auf dem Zielgerät |
-| App-Wechsel | Freigabe des WakeLocks und Entfernen der Foreground-Benachrichtigung | Display über den normalen Timeout hinweg in einer anderen App beobachten und Timeout nach Sitzungsende prüfen |
+| App-Wechsel | `StayOnVisualAuditTest` vergleicht den Bildschirm-Timeout in den Android-Einstellungen vor, während und nach der Sitzung. Robolectric prüft Freigabe des WakeLocks und Entfernen der Foreground-Benachrichtigung. | Display über den normalen Timeout hinweg in einer anderen App beobachten und Timeout nach Sitzungsende prüfen |
 | Power-Taste | Beide Sperrmodi über die System-UI und Ablauf beim Aufwecken in Robolectric | Power-Taste und Entsperren auf dem Zielgerät |
 | Timer | Alle fünf Optionen, Ablauf an der Grenze, Verkürzen und Verlängern, Wechsel zu und von Unbegrenzt, verzögerter Alarm | Tatsächlicher Timer und Bildschirmereignisse auf dem Zielgerät |
 | Benachrichtigung | Dampfende Tasse als Benachrichtigungssymbol, Aktion ein- und ausblenden, sichtbare Aktion zum Beenden antippen | Darstellung der Tasse auf dem Zielgerät |

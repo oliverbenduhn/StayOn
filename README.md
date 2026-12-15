@@ -44,11 +44,13 @@ export ANDROID_HOME="/path/to/Android/Sdk"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 ./gradlew :app:assembleDebug
 adb devices
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -W -n de.obxy.stayon/.SettingsActivity
+# Replace with the serial from adb devices.
+serial=emulator-5554
+adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s "$serial" shell am start -W -n de.obxy.stayon/.SettingsActivity
 ```
 
-With multiple devices, use `adb -s SERIAL` for install and launch. See [testing](docs/testing.md), [release builds](docs/operations.md#release-erstellen) and [project documentation](docs/README.md).
+Wait for the emulator to finish booting and unlock it before installing. The launch reports `Status: ok` and shows StayOn settings. See [testing](docs/testing.md), [release builds](docs/operations.md#release-erstellen) and [project documentation](docs/README.md).
 
 ## Contributions and license
 

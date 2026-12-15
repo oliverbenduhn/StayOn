@@ -47,11 +47,13 @@ export PATH="$ANDROID_HOME/platform-tools:$PATH"
 
 ./gradlew :app:assembleDebug
 adb devices
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -W -n de.obxy.stayon/.SettingsActivity
+# Beispielwert durch die Seriennummer aus adb devices ersetzen.
+serial=emulator-5554
+adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s "$serial" shell am start -W -n de.obxy.stayon/.SettingsActivity
 ```
 
-Der Start meldet `Status: ok` und auf dem Gerät erscheint die StayOn-Einstellungsseite. Sind mehrere Ziele verbunden, wähle für Installation und Start mit `adb -s <Seriennummer>` das gewünschte Ziel aus. Unter Windows steht `gradlew.bat` als Wrapper bereit. Bei einem Konflikt mit einer installierten Release-APK verwende ein separates Testgerät oder einen Emulator. [Signaturen und Installationsfehler](docs/operations.md#installation-und-fehlerdiagnose)
+Der Start meldet `Status: ok` und auf dem Gerät erscheint die StayOn-Einstellungsseite. Warte beim Emulator vor der Installation auf den Android-Startbildschirm und entsperre das Testziel. Unter Windows steht `gradlew.bat` als Wrapper bereit. Bei einem Konflikt mit einer installierten Release-APK verwende ein separates Testgerät oder einen Emulator. [Signaturen und Installationsfehler](docs/operations.md#installation-und-fehlerdiagnose)
 
 [Teststrategie](docs/testing.md) · [Release-Ablauf](docs/operations.md#release-erstellen) · [Projektdokumentation](docs/README.md)
 
