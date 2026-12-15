@@ -6,12 +6,16 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.pm.ServiceInfo
+import android.graphics.Insets
+import android.graphics.Rect
 import android.os.Build
 import android.os.Looper
 import android.os.PowerManager
 import android.service.quicksettings.Tile
 import android.view.View
+import android.view.WindowInsets
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.TextView
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -59,6 +63,33 @@ class StayOnServiceTest {
         tile.onStopListening()
         serviceController.destroy()
         mainLooper.idle()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h800dp-mdpi")
+    fun keyboardFocusWrappingFromPrivacyRevealsEndSessionAboveSystemBars() {
+        settings.tileAdditionConfirmed = true
+        settings.durationMinutes = 15
+        startSession()
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val page = activity.findViewById<ScrollView>(R.id.settings_content)
+            // Model a display cutout and three-button navigation in the edge-to-edge window.
+            page.dispatchApplyWindowInsets(
+                WindowInsets.Builder().setInsets(WindowInsets.Type.systemBars(), Insets.of(0, 68, 0, 48)).build()
+            )
+            mainLooper.idleFor(Duration.ofMillis(100))
+            val privacy = activity.findViewById<View>(R.id.privacy)
+            val end = activity.findViewById<View>(R.id.end_session)
+            assertTrue(privacy.requestFocus())
+            page.scrollTo(0, page.getChildAt(0).height)
+            assertTrue(end.requestFocus(View.FOCUS_FORWARD))
+            mainLooper.idleFor(Duration.ofSeconds(2))
+            assertTrue(end.isFocused)
+            val visible = Rect()
+            assertTrue(end.getLocalVisibleRect(visible))
+            assertEquals(end.height, visible.height())
+        }
     }
 
     @Test
