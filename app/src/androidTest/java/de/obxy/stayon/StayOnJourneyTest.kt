@@ -67,9 +67,10 @@ class StayOnJourneyTest {
         assertEquals("The confirmation should stay in the original action slot", actionTop, confirmation.visibleBounds.top)
         assertFalse(device.hasObject(inApp("add_tile")))
         capture("tile-added")
-        setSwitch("notification_action", checked = true)
-        findSetting("notification_permission").click()
+        findSetting("allow_notifications").click()
         answerPermission("permission_deny_button")
+        find(inApp("tile_confirmation").text(context.getString(R.string.tile_ready)))
+        setSwitch("notification_action", checked = true)
 
         closeSettings()
         toggleTileAndCheckSession(active = true)
@@ -97,7 +98,7 @@ class StayOnJourneyTest {
         deactivateAction.click()
 
         openSettings()
-        checkSession(active = false)
+        find(inApp("session_state").text(context.getString(R.string.session_notification)))
 
         device.executeShellCommand("cmd statusbar remove-tile $tileComponent")
         findSetting("add_tile")
@@ -107,19 +108,19 @@ class StayOnJourneyTest {
     @Test
     fun maximumDurationAndSwitchesPersistAfterClosingSettings() {
         openSettings()
-        selectDuration("Unbegrenzt")
+        selectDuration(context.getString(R.string.duration_unlimited))
         setSwitch("stop_on_screen_off", checked = true)
         setSwitch("notification_action", checked = true)
-        listOf("Unbegrenzt", "15 Minuten", "30 Minuten", "60 Minuten", "2 Stunden").forEach {
+        context.durationLabels().forEach {
             findDuration(it)
         }
-        selectDuration("30 Minuten")
+        selectDuration(context.resources.getQuantityString(R.plurals.duration_minutes, 30, 30))
         setSwitch("stop_on_screen_off", checked = false)
         setSwitch("notification_action", checked = false)
         closeSettings()
 
         openSettings()
-        assertTrue(findDuration("30 Minuten").isChecked)
+        assertTrue(findDuration(context.resources.getQuantityString(R.plurals.duration_minutes, 30, 30)).isChecked)
         assertFalse(findSetting("stop_on_screen_off").isChecked)
         findSetting("notification_action")
         find(inApp("notification_action").checked(false))
@@ -221,15 +222,15 @@ class StayOnJourneyTest {
     private fun openTile() = openQuickSettings(device, tileLabel, tileComponent)
 
     private fun toggleTileAndCheckSession(active: Boolean) {
-        device.executeShellCommand("cmd statusbar expand-settings")
-        device.waitForIdle(3_000)
-        device.executeShellCommand("cmd statusbar click-tile $tileComponent")
+        openTile()
+        clickTile(checked = !active)
+        awaitTile(checked = active)
         openSettings()
         checkSession(active)
     }
 
     private fun checkSession(active: Boolean) {
-        val state = context.getString(if (active) R.string.tile_active else R.string.tile_inactive)
+        val state = context.getString(if (active) R.string.tile_active else R.string.session_tile)
         find(inApp("session_state").text(state))
     }
 
@@ -283,3 +284,11 @@ class StayOnJourneyTest {
         const val PAGE_TIMEOUT_MS = 1_000L
     }
 }
+
+internal fun Context.durationLabels() = listOf(
+    getString(R.string.duration_unlimited),
+    resources.getQuantityString(R.plurals.duration_minutes, 15, 15),
+    resources.getQuantityString(R.plurals.duration_minutes, 30, 30),
+    resources.getQuantityString(R.plurals.duration_minutes, 60, 60),
+    getString(R.string.duration_hours),
+)

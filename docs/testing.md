@@ -12,31 +12,26 @@ Die [Spezifikation](specification.md) definiert das erwartete Verhalten. Für ei
 ## JVM und APK
 
 ```sh
+scripts/check-translations.py
+python3 scripts/privacy-pages.py
+git diff --exit-code -- docs/privacy/
 ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintRelease
 scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Der JVM-Testbericht liegt unter `app/build/reports/tests/testDebugUnitTest/index.html`. Die beiden Regressionen aus Commit `a81bb9f` betreffen die Verarbeitung zweier eingereihter Kachelklicks sowie die Kachelabfrage bei abgelaufener Sitzung und verspätetem Alarm. Der Test erwartet eine asynchrone Kachelaktualisierung und kontrolliert den Hauptthread ohne Wartezeit. Die Dienststartzweige laufen unter API 33 und 34. Die Android-System-UI-Tests prüfen die Einbindung in Android auf einem laufenden Gerät.
+Der JVM-Testbericht liegt unter `app/build/reports/tests/testDebugUnitTest/index.html`. Bei der Einrichtung prüft `TileSetupTest` die einmalige Nachfrage. `StayOnServiceTest` deckt Countdown und Sitzungsende ab. Die beiden Regressionen aus Commit `a81bb9f` betreffen die Verarbeitung zweier eingereihter Kachelklicks sowie die Kachelabfrage bei abgelaufener Sitzung und verspätetem Alarm. Der Test erwartet eine asynchrone Kachelaktualisierung und kontrolliert den Hauptthread ohne Wartezeit. Die Dienststartzweige laufen unter API 33 und 34. Die Android-System-UI-Tests prüfen die Einbindung in Android auf einem laufenden Gerät.
 
 ## Android-System-UI
 
-Verwende einen dedizierten, entsperrten AOSP- oder Pixel-Testemulator ohne PIN. Der Lauf fügt die Kachel hinzu, verschiebt sie auf die erste Seite der Schnelleinstellungen, ändert StayOn-Einstellungen und bedient die Benachrichtigungsberechtigung. Führe die Tests auf API 33 und einer neueren Android-Version aus. Verwende für die Freigabe zusätzlich das in der Spezifikation genannte Pixel 7 Pro.
+Auf einem dedizierten, entsperrten AOSP- oder Pixel-Emulator ohne PIN und ohne Einrichtungshinweise ausführen. Der [Regressionslauf](regression.md) löscht die App-Daten auf diesem Emulator, ändert die Schnelleinstellungen und führt die Reisen einzeln aus. Der frische Zustand ist für die einmalige Benachrichtigungsfrage nötig. Eine vorherige Sitzung kann außerdem ihren Beendigungsgrund hinterlassen und dadurch die Position der Kachelbestätigung ändern.
 
 ```sh
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 adb devices
-serial=emulator-5554
-adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
-adb -s "$serial" install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb -s "$serial" shell pm revoke de.obxy.stayon android.permission.POST_NOTIFICATIONS
-adb -s "$serial" shell pm clear-permission-flags de.obxy.stayon android.permission.POST_NOTIFICATIONS user-set user-fixed
-adb -s "$serial" shell am instrument -w --no-window-animation -e class de.obxy.stayon.StayOnJourneyTest \
-  de.obxy.stayon.test/androidx.test.runner.AndroidJUnitRunner
-adb -s "$serial" shell am instrument -w --no-window-animation -e class de.obxy.stayon.StayOnVisualAuditTest \
-  de.obxy.stayon.test/androidx.test.runner.AndroidJUnitRunner
+scripts/device-regression.sh emulator-5554 full
 ```
 
-Ersetze `emulator-5554` durch die Seriennummer des gewünschten Testziels. Schließe vorher Android-Einrichtungshinweise. Die Berechtigungsbefehle setzen den Ausgangszustand für den Android-Dialog zurück. Der Runner meldet bei Erfolg `OK (3 tests)` für die Bedienabläufe und `OK (2 tests)` für die visuellen Prüfungen einschließlich des Bildschirm-Timeouts. [Artefakte kopieren](qa-journeys.md#automatisierte-geräteabnahme)
+Ersetze `emulator-5554` durch die Seriennummer des gewünschten Emulators. Auf API 33 durchläuft der vollständige Lauf alle fünf UI-Tests. Für die Freigabe zusätzlich die gesamte Emulatormatrix und die [Geräteabnahme](specification.md#abnahme-der-fertigen-apk) auf dem Pixel 7 Pro durchführen. [Artefakte kopieren](qa-journeys.md#automatisierte-geräteabnahme)
 
 ## Bezug zur Geräteabnahme
 
@@ -52,4 +47,4 @@ Ersetze `emulator-5554` durch die Seriennummer des gewünschten Testziels. Schli
 | Neustart | `START_NOT_STICKY`, erneutes Einlesen gespeicherter Einstellungen | Gerät bei aktiver Sitzung neu starten und danach Kachel und Einstellungen prüfen |
 | Offline-Betrieb | APK enthält keine Internetberechtigung | Bedienung bei deaktivierten Netzverbindungen |
 
-Für die Freigabe je Prüffall Android-Version, APK-Version und beobachtetes Ergebnis gemäß [Abnahmematrix](specification.md#abnahme-der-fertigen-apk) erfassen.
+Den [signierten Update-Test](operations.md#neuinstallation-und-update) auf einem eigenen leeren Emulator durchführen. Für den [Freigabebericht](acceptance.md) je Prüffall Android-Version, APK-Version und beobachtetes Ergebnis gemäß [Abnahmematrix](specification.md#abnahme-der-fertigen-apk) erfassen.

@@ -16,15 +16,16 @@ Lies für Änderungen am Verhalten die [Spezifikation mit Geräteabnahme](docs/s
 - Halte die Sitzung im Dienst und die Benutzereinstellungen in `StayOnSettings`. Erhalte Preferences-Schlüssel und Typen über Updates oder stelle eine Migration bereit. Verwende die Benachrichtigungsberechtigung für die Anzeige und halte die Bedienung über die Kachel auch ohne diese Berechtigung verfügbar.
 - Berechne die Zeitgrenze aus dem ursprünglichen `startedAt` und `SystemClock.elapsedRealtime()`. Bewahre beim Ändern der Timer-Logik die Ablaufprüfung bei Bildschirmereignissen und Kachelabfragen. Die Zustandsabfrage kann eine bereits abgelaufene Sitzung beenden.
 - Entscheide bei eingereihten `ACTION_TOGGLE`-Intents im Dienst anhand des Zustands zum Verarbeitungszeitpunkt. Führe das Aufräumen über `clearSession()` und halte die Kachelaktualisierung daraus asynchron, damit sie bei einer ablaufenden Sitzung nicht in die laufende Zustandsabfrage zurückkehrt.
-- Das Gradle-Modul legt Java 17 und die Android-SDK-Versionen fest. Bestehende Konventionen sind native Kotlin-Komponenten, XML-Layouts und deutschsprachige UI-Texte in String-Ressourcen.
+- Das Gradle-Modul legt Java 17 und die Android-SDK-Versionen fest. Bestehende Konventionen sind native Kotlin-Komponenten, XML-Layouts und englische Standardtexte in `values` und vollständige deutsche Übersetzungen in `values-de`. Android steuert die App-Sprache über `xml/locales_config.xml`. Jede freigegebene Sprache muss alle Texte einschließlich Pluralformen enthalten.
 
 ## Prüfen
 
 Führe im **Repository-Stamm** mit eingerichtetem Android SDK aus.
 
 ```sh
+scripts/check-translations.py
 ./gradlew :app:assembleDebug :app:lintRelease
 scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Starte die Debug-APK nach dem [Quickstart](README.md#lokal-bauen-und-starten). Prüfe jede betroffene Zeile der [Abnahmematrix](docs/specification.md#abnahme-der-fertigen-apk) auf einem passenden Gerät oder Emulator. Halte tatsächlich ausgeführte Prüfungen und offene Geräteprüfungen im Ergebnis fest.
+Starte die Debug-APK nach dem [Quickstart](README.de.md#lokal-bauen-und-starten). Prüfe jede betroffene Zeile der [Abnahmematrix](docs/specification.md#abnahme-der-fertigen-apk) auf einem passenden Gerät oder Emulator. Halte tatsächlich ausgeführte Prüfungen und offene Geräteprüfungen im Ergebnis fest.

@@ -1,0 +1,4 @@
+<resources>
+    <string name="privacy">Privacidade</string>
+    <string name="privacy_notice">O StayOn funciona offline, sem permissão de acesso à internet, conta, anúncios, rastreamento ou análise de uso. O app não transmite seus dados.\n\nO StayOn salva as configurações, a configuração do bloco e as preferências de notificação neste dispositivo até você limpar os dados do app ou desinstalá-lo. O estado da sessão fica na memória. O Android gerencia as permissões do sistema.\n\nDurante uma sessão, um serviço em primeiro plano e um bloqueio de suspensão mantêm a tela ligada mesmo quando você troca de app. Manter a tela ligada pode consumir mais bateria.\n\nAs notificações são opcionais. Elas indicam quando uma sessão está ativa e podem incluir uma ação para encerrá-la. O bloco também funciona sem notificações.\n\nResponsável e contato: Oliver Benduhn · github.com/oliverbenduhn/StayOn/issues</string>
+</resources>

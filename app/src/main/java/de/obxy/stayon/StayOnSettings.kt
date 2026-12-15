@@ -21,6 +21,10 @@ internal class StayOnSettings(context: Context) {
         get() = preferences.getBoolean(KEY_NOTIFICATION_PERMISSION_DENIED, false)
         set(value) = preferences.edit().putBoolean(KEY_NOTIFICATION_PERMISSION_DENIED, value).apply()
 
+    var notificationOfferShown: Boolean
+        get() = preferences.getBoolean(KEY_NOTIFICATION_OFFER_SHOWN, false)
+        set(value) = preferences.edit().putBoolean(KEY_NOTIFICATION_OFFER_SHOWN, value).apply()
+
     var tileAdditionConfirmed: Boolean
         // Earlier versions recorded the addition but did not observe removals.
         get() = preferences.getBoolean(KEY_TILE_PRESENCE_TRACKED, false) &&
@@ -35,6 +39,7 @@ internal class StayOnSettings(context: Context) {
         const val KEY_DURATION = "duration_minutes"
         const val KEY_STOP_ON_SCREEN_OFF = "stop_on_screen_off"
         const val KEY_NOTIFICATION_ACTION = "notification_action"
+        private const val KEY_NOTIFICATION_OFFER_SHOWN = "notification_offer_shown"
         private const val KEY_NOTIFICATION_PERMISSION_DENIED = "notification_permission_denied"
         const val KEY_TILE_ADDITION_CONFIRMED = "tile_addition_confirmed"
         const val KEY_TILE_PRESENCE_TRACKED = "tile_presence_tracked"

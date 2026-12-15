@@ -17,11 +17,14 @@ android {
         minSdk = 33
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = providers.gradleProperty("stayOnVersionCode").map(String::toInt).getOrElse(6)
-        versionName = providers.gradleProperty("stayOnVersionName").getOrElse("1.1.3")
+        versionCode = providers.gradleProperty("stayOnVersionCode").map(String::toInt).getOrElse(7)
+        versionName = providers.gradleProperty("stayOnVersionName").getOrElse("2.0.0")
     }
 
     buildTypes {
+        debug {
+            isPseudoLocalesEnabled = true
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -45,4 +48,9 @@ dependencies {
     androidTestImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
+}
+
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/test/screenshots")
+    systemProperty("fullRegression", providers.gradleProperty("fullRegression").getOrElse("false"))
 }

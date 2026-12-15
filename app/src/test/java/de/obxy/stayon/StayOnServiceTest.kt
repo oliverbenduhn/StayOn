@@ -6,12 +6,16 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.pm.ServiceInfo
+import android.graphics.Insets
+import android.graphics.Rect
 import android.os.Build
 import android.os.Looper
 import android.os.PowerManager
 import android.service.quicksettings.Tile
 import android.view.View
+import android.view.WindowInsets
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.TextView
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,7 +38,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = "de-rDE")
 @LooperMode(LooperMode.Mode.PAUSED)
 class StayOnServiceTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
@@ -62,7 +66,45 @@ class StayOnServiceTest {
     }
 
     @Test
-    fun currentSessionDistinguishesUnlimitedFromExpired() {
+    @Config(qualifiers = "en-w360dp-h800dp-mdpi")
+    fun keyboardFocusWrappingFromPrivacyRevealsEndSessionAboveSystemBars() {
+        settings.tileAdditionConfirmed = true
+        settings.durationMinutes = 15
+        startSession()
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val page = activity.findViewById<ScrollView>(R.id.settings_content)
+            // Model a display cutout and three-button navigation in the edge-to-edge window.
+            page.dispatchApplyWindowInsets(
+                WindowInsets.Builder().setInsets(WindowInsets.Type.systemBars(), Insets.of(0, 68, 0, 48)).build()
+            )
+            mainLooper.idleFor(Duration.ofMillis(100))
+            val privacy = activity.findViewById<View>(R.id.privacy)
+            val end = activity.findViewById<View>(R.id.end_session)
+            assertTrue(privacy.requestFocus())
+            page.scrollTo(0, page.getChildAt(0).height)
+            assertTrue(end.requestFocus(View.FOCUS_FORWARD))
+            mainLooper.idleFor(Duration.ofSeconds(2))
+            assertTrue(end.isFocused)
+            val visible = Rect()
+            assertTrue(end.getLocalVisibleRect(visible))
+            assertEquals(end.height, visible.height())
+        }
+    }
+
+    @Test
+    fun restoringLimitAfterSleepCountsFromOriginalStart() {
+        startSession()
+        assertNull(requireNotNull(StayOnService.currentSession()).remainingMillis)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(10))
+        settings.durationMinutes = 15
+        val session = requireNotNull(StayOnService.currentSession())
+        assertEquals(900_000L, session.totalMillis)
+        assertEquals(300_000L, session.remainingMillis)
+    }
+
+    @Test
+    fun expiredSessionHasNoDeadlineOrAlarm() {
         startSession()
         assertNull(requireNotNull(StayOnService.currentSession()).deadline)
         settings.durationMinutes = 15
@@ -72,6 +114,7 @@ class StayOnServiceTest {
         assertNull(alarms.peekNextScheduledAlarm())
         mainLooper.idle()
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertEquals(StayOnService.EndReason.EXPIRED, StayOnService.lastEndReason)
     }
 
     @Test
@@ -87,6 +130,7 @@ class StayOnServiceTest {
         assertNull(alarms.peekNextScheduledAlarm())
         assertNull(currentNotification())
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
+        assertEquals(StayOnService.EndReason.SYSTEM, StayOnService.lastEndReason)
     }
 
     @Test
@@ -98,14 +142,78 @@ class StayOnServiceTest {
             val detail = activity.findViewById<TextView>(R.id.session_detail)
             val group = activity.findViewById<RadioGroup>(R.id.duration_value)
             assertEquals("Unbegrenzt", detail.text.toString())
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.session_progress).visibility)
             group.findViewWithTag<View>(30).performClick()
             mainLooper.idle()
-            assertEquals("30 Minuten verbleibend", detail.text.toString())
+            assertEquals("30:00", detail.text.toString())
             ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(16))
             group.findViewWithTag<View>(15).performClick()
             mainLooper.idle()
+            assertEquals("Zeit abgelaufen", activity.findViewById<TextView>(R.id.session_state).text.toString())
             assertEquals(View.GONE, detail.visibility)
             assertEquals(View.GONE, activity.findViewById<View>(R.id.end_session).visibility)
+        }
+    }
+
+    @Test
+    fun wakingShowsFractionSinceStartAndReportsHowSessionEnded() {
+        settings.durationMinutes = 120
+        settings.stopOnScreenOff = false
+        startSession()
+        mainLooper.idle()
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val detail = activity.findViewById<TextView>(R.id.session_detail)
+            val state = activity.findViewById<TextView>(R.id.session_state)
+            val progress = activity.findViewById<android.widget.ProgressBar>(R.id.session_progress)
+            assertEquals("02:00:00", detail.text.toString())
+            controller.pause()
+            ShadowSystemClock.simulateDeepSleep(Duration.ofHours(1))
+            controller.resume()
+            assertEquals("01:00:00", detail.text.toString())
+            assertEquals(0.5, progress.progress.toDouble() / progress.max, 0.001)
+            val spoken = activity.findViewById<View>(R.id.session_time_accessibility)
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, detail.importantForAccessibility)
+            assertEquals("1 Stunde verbleibend", spoken.createAccessibilityNodeInfo().contentDescription)
+            shadowOf(activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)).setEnabled(true)
+            spoken.accessibilityDelegate.sendAccessibilityEventUnchecked(spoken, android.view.accessibility.AccessibilityEvent(
+                android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
+            ))
+            mainLooper.idleFor(Duration.ofSeconds(1))
+            assertEquals("59:59", detail.text.toString())
+            assertEquals("1 Stunde verbleibend", spoken.createAccessibilityNodeInfo().contentDescription)
+            spoken.accessibilityDelegate.sendAccessibilityEventUnchecked(spoken, android.view.accessibility.AccessibilityEvent(
+                android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED
+            ))
+            val refreshedLabel = spoken.createAccessibilityNodeInfo().contentDescription.toString()
+            assertTrue(refreshedLabel.contains("59 Minuten"))
+            assertTrue(refreshedLabel.contains("59 Sekunden"))
+            activity.findViewById<View>(R.id.end_session).performClick()
+            mainLooper.idle()
+            assertEquals(View.GONE, progress.visibility)
+            assertEquals("In der App beendet", state.text.toString())
+            StayOnService.reportStartFailure()
+            assertTrue(state.text.contains("Kachel"))
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.end_session).visibility)
+        }
+    }
+
+    @Test
+    fun cupChangesWithSessionAndOnlyExplicitAppEndRequestsFeedback() {
+        startSession()
+        mainLooper.idle()
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val cup = activity.findViewById<android.widget.ImageView>(R.id.mascot)
+            val end = activity.findViewById<View>(R.id.end_session)
+            val activeCup = cup.drawable
+            end.performClick()
+            mainLooper.idle()
+            assertEquals(android.view.HapticFeedbackConstants.CONFIRM, shadowOf(end).lastHapticFeedbackPerformed())
+            assertTrue(cup.drawable !== activeCup)
+            assertEquals(R.drawable.mascot_inactive, shadowOf(cup.drawable).createdFromResId)
+            StayOnService.reportStartFailure()
+            assertEquals(R.drawable.mascot_error, shadowOf(cup.drawable).createdFromResId)
         }
     }
 
@@ -123,6 +231,7 @@ class StayOnServiceTest {
         mainLooper.idle()
         assertEquals("Inaktiv", tile.qsTile.subtitle)
         assertEquals(R.drawable.ic_coffee_cold, tile.qsTile.icon.resId)
+        assertEquals(StayOnService.EndReason.TILE, StayOnService.lastEndReason)
     }
 
     @Test
@@ -148,6 +257,7 @@ class StayOnServiceTest {
         assertFalse(wakeLock.isHeld)
         assertNull(alarms.peekNextScheduledAlarm())
         assertNull(currentNotification())
+        assertEquals(StayOnService.EndReason.TILE, StayOnService.lastEndReason)
     }
 
     @Test
@@ -165,6 +275,7 @@ class StayOnServiceTest {
         mainLooper.idle()
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(alarms.peekNextScheduledAlarm())
+        assertEquals(StayOnService.EndReason.EXPIRED, StayOnService.lastEndReason)
     }
 
     @Test
@@ -183,10 +294,39 @@ class StayOnServiceTest {
         mainLooper.idle()
         assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
         assertTrue(requireNotNull(ShadowPowerManager.getLatestWakeLock()).isHeld)
+        assertNull(StayOnService.lastEndReason)
     }
 
     @Test
-    fun countdownRoundsUpUntilTheLastMinuteAndDisappearsAtExpiry() {
+    fun appCanRestartAfterScreenOffOnceTileIsReady() {
+        settings.tileAdditionConfirmed = false
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val start = controller.get().findViewById<View>(R.id.start_session)
+            assertEquals(View.GONE, start.visibility)
+            settings.tileAdditionConfirmed = true
+            mainLooper.idle()
+            assertEquals(View.VISIBLE, start.visibility)
+
+            repeat(2) { start.performClick() }
+            repeat(2) { index ->
+                service.onStartCommand(requireNotNull(shadowOf(app).nextStartedService), 0, index + 1)
+            }
+            mainLooper.idle()
+            assertTrue(StayOnService.isActive())
+            assertEquals(View.GONE, start.visibility)
+            changeScreenState(false)
+            assertFalse(StayOnService.isActive())
+            assertEquals(StayOnService.EndReason.SCREEN_OFF, StayOnService.lastEndReason)
+            changeScreenState(true)
+            assertEquals(View.VISIBLE, start.visibility)
+            start.performClick()
+            service.onStartCommand(requireNotNull(shadowOf(app).nextStartedService), 0, 3)
+            assertTrue(StayOnService.isActive())
+        }
+    }
+
+    @Test
+    fun countdownShowsSecondsAndDisappearsAtExpiry() {
         settings.durationMinutes = 15
         startSession()
         mainLooper.idle()
@@ -194,9 +334,9 @@ class StayOnServiceTest {
 
         Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
             val detail = controller.get().findViewById<TextView>(R.id.session_detail)
-            assertEquals("2 Minuten verbleibend", detail.text.toString())
+            assertEquals("01:01", detail.text.toString())
             mainLooper.idleFor(Duration.ofSeconds(1))
-            assertEquals("Letzte Minute", detail.text.toString())
+            assertEquals("01:00", detail.text.toString())
             mainLooper.idleFor(Duration.ofMinutes(1))
             assertEquals(View.GONE, detail.visibility)
         }
@@ -239,6 +379,7 @@ class StayOnServiceTest {
 
         assertNull(currentNotification())
         assertNull(alarms.peekNextScheduledAlarm())
+        assertEquals(StayOnService.EndReason.EXPIRED, StayOnService.lastEndReason)
     }
 
     @Test
@@ -278,6 +419,7 @@ class StayOnServiceTest {
 
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(currentNotification())
+        assertEquals(StayOnService.EndReason.SCREEN_OFF, StayOnService.lastEndReason)
     }
 
     @Test
@@ -345,6 +487,40 @@ class StayOnServiceTest {
             assertFalse(wakeLock.isHeld)
             assertNull(currentNotification())
         }
+        assertEquals(StayOnService.EndReason.APP, StayOnService.lastEndReason)
+    }
+
+    @Test
+    fun activeSessionReflectsLanguageChangesWithoutRestart() {
+        startSession()
+        assertEquals("Bildschirm an", tile.qsTile.label)
+        RuntimeEnvironment.setQualifiers("en-rUS")
+        service.onConfigurationChanged(app.resources.configuration)
+        tile.onConfigurationChanged(app.resources.configuration)
+        assertEquals("Keep screen on", tile.qsTile.label)
+        assertEquals("Turn off", requireNotNull(currentNotification()).actions.single().title.toString())
+        assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
+    }
+
+    @Test
+    fun notificationCountsDownFromOriginalStartAndShowsUnlimitedWithoutClock() {
+        settings.durationMinutes = 30
+        val start = System.currentTimeMillis()
+        startSession()
+        fun notification() = requireNotNull(currentNotification())
+        assertTrue(notification().extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertTrue(notification().extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        assertTrue(kotlin.math.abs(start + 30 * 60_000 - notification().`when`) < 1_000)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(10))
+        settings.durationMinutes = 15
+        mainLooper.idle()
+        assertTrue(kotlin.math.abs(System.currentTimeMillis() + 5 * 60_000 - notification().`when`) < 1_000)
+
+        settings.durationMinutes = 0
+        mainLooper.idle()
+        assertFalse(notification().extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertEquals("Unbegrenzt", notification().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
     }
 
     @Test
@@ -366,6 +542,7 @@ class StayOnServiceTest {
 
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(currentNotification())
+        assertEquals(StayOnService.EndReason.NOTIFICATION, StayOnService.lastEndReason)
     }
 
     @Test
@@ -381,6 +558,7 @@ class StayOnServiceTest {
         }
         assertEquals(expectedType, service.foregroundServiceType)
         assertTrue(requireNotNull(ShadowPowerManager.getLatestWakeLock()).isHeld)
+        assertNull(StayOnService.lastEndReason)
         assertEquals(Tile.STATE_ACTIVE, tile.qsTile.state)
     }
 
@@ -393,6 +571,7 @@ class StayOnServiceTest {
         assertEquals(Tile.STATE_INACTIVE, tile.qsTile.state)
         assertNull(ShadowPowerManager.getLatestWakeLock())
         assertNull(currentNotification())
+        assertEquals(StayOnService.EndReason.START_FAILED, StayOnService.lastEndReason)
     }
 
     private fun startSession() {

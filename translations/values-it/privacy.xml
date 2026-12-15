@@ -1,0 +1,4 @@
+<resources>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_notice">StayOn funziona offline, senza autorizzazione per l’accesso a Internet, account, pubblicità, tracciamento o analisi dell’utilizzo. L’app non trasmette i tuoi dati.\n\nStayOn salva le impostazioni, la configurazione del riquadro e le preferenze di notifica su questo dispositivo finché non cancelli i dati dell’app o la disinstalli. Lo stato della sessione resta in memoria. Android gestisce le autorizzazioni di sistema.\n\nDurante una sessione, un servizio in primo piano e un blocco della sospensione mantengono lo schermo acceso anche quando passi a un’altra app. Tenerlo acceso può aumentare il consumo della batteria.\n\nLe notifiche sono facoltative. Segnalano una sessione attiva e possono includere un’azione per terminarla. Il riquadro funziona anche senza notifiche.\n\nEditore e contatto: Oliver Benduhn · github.com/oliverbenduhn/StayOn/issues</string>
+</resources>

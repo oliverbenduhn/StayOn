@@ -12,182 +12,185 @@
             style="@style/SheetText.Masthead"
             android:text="@string/app_name" />
 
+        <ImageView
+            android:id="@+id/mascot"
+            android:layout_width="match_parent"
+            android:layout_height="148dp"
+            android:layout_marginVertical="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/mascot_ready" />
+
         <TextView
-            style="@style/SheetText.Note"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="@dimen/sheet_title_gap"
+            android:id="@+id/purpose"
+            style="@style/SheetText.Title"
             android:text="@string/app_purpose" />
 
-        <View style="@style/SheetRule" android:layout_height="2dp" android:background="@color/ink" />
+        <TextView
+            android:id="@+id/session_state"
+            style="@style/SheetText"
+            android:layout_marginTop="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:visibility="gone"
+            android:textColor="@color/session_ink" />
 
-        <LinearLayout style="@style/Spread">
+        <FrameLayout
+            android:id="@+id/session_time_accessibility"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="yes"
+            android:screenReaderFocusable="true"
+            android:visibility="gone">
 
-            <LinearLayout style="@style/MarginColumn">
+            <TextView
+                android:id="@+id/session_detail"
+                style="@style/SheetText.Title"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="18sp"
+                android:autoSizeMaxTextSize="46sp"
+                android:autoSizeStepGranularity="1sp"
+                android:textSize="46sp"
+                android:maxLines="1"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </FrameLayout>
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@color/margin_paper"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp">
+        <ProgressBar
+            android:id="@+id/session_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:progressTint="@color/accent"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
 
-                    <TextView
-                        style="@style/SheetText.Note"
-                        android:labelFor="@+id/session_state"
-                        android:text="@string/session_label" />
+        <Button
+            android:id="@+id/end_session"
+            style="@style/SheetText.Action.Primary"
+            android:text="@string/end_session"
+            android:visibility="gone" />
 
-                    <TextView
-                        android:id="@+id/session_state"
-                        style="@style/SheetText.Data"
-                        android:layout_marginTop="4dp"
-                        android:accessibilityLiveRegion="polite"
-                        android:textColor="@color/session_ink"
-                        android:text="@string/tile_inactive" />
+        <Button
+            android:id="@+id/add_tile"
+            style="@style/SheetText.Action.Primary"
+            android:text="@string/add_tile" />
 
-                    <TextView
-                        android:id="@+id/session_detail"
-                        style="@style/SheetText.Data"
-                        android:layout_marginTop="4dp"
-                        android:visibility="gone" />
+        <TextView
+            android:id="@+id/tile_confirmation"
+            android:layout_marginTop="12dp"
+            android:visibility="gone"
+            style="@style/SheetText"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:text="@string/tile_added" />
 
-                    <Button
-                        android:id="@+id/end_session"
-                        style="@style/SheetText.Action"
-                        android:text="@string/end_session"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </LinearLayout>
+        <TextView
+            android:id="@+id/tile_instructions"
+            style="@style/SheetText.Note"
+            android:gravity="center"
+            android:text="@string/tile_instructions" />
 
-            <LinearLayout style="@style/MainColumn">
+        <Button
+            android:id="@+id/allow_notifications"
+            style="@style/SheetText.Action.Primary"
+            android:text="@string/notification_permission"
+            android:visibility="gone" />
 
-                <TextView
-                    style="@style/SheetText.Heading"
-                    android:text="@string/tile_section" />
+        <Button
+            android:id="@+id/skip_notifications"
+            style="@style/SheetText.Action"
+            android:text="@string/skip_notifications"
+            android:visibility="gone" />
 
-                <TextView
-                    style="@style/SheetText.Note"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/tile_instructions" />
+        <Button
+            android:id="@+id/start_session"
+            style="@style/SheetText.Action.Primary"
+            android:text="@string/start_session"
+            android:visibility="gone" />
 
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+        <TextView
+            android:id="@+id/tile_feedback"
+            style="@style/SheetText.Note"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:text="@string/tile_add_error"
+            android:visibility="gone" />
 
-                    <Button
-                        android:id="@+id/add_tile"
-                        style="@style/SheetText.Action"
-                        android:text="@string/add_tile" />
+        <LinearLayout style="@style/SettingsCard">
+            <TextView
+                style="@style/SheetText.Heading"
+                android:text="@string/duration" />
 
-                    <TextView
-                        android:id="@+id/tile_confirmation"
-                        style="@style/SheetText.Note"
-                        android:minHeight="48dp"
-                        android:gravity="center_vertical"
-                        android:paddingVertical="8dp"
-                        android:accessibilityLiveRegion="polite"
-                        android:text="@string/tile_added"
-                        android:visibility="gone" />
-                </FrameLayout>
+            <TextView
+                style="@style/SheetText.Note"
+                android:text="@string/duration_explanation" />
 
-                <TextView
-                    android:id="@+id/tile_feedback"
-                    style="@style/SheetText.Note"
-                    android:text="@string/tile_add_error"
-                    android:accessibilityLiveRegion="polite"
-                    android:visibility="gone" />
-            </LinearLayout>
+            <RadioGroup
+                android:id="@+id/duration_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:divider="@drawable/sheet_rule"
+                android:orientation="vertical"
+                android:showDividers="middle|end" />
+
+            <Switch
+                android:id="@+id/stop_on_screen_off"
+                style="@style/SheetText.Toggle"
+                android:layout_marginTop="8dp"
+                android:text="@string/stop_on_screen_off" />
+
+            <TextView
+                style="@style/SheetText.Note"
+                android:text="@string/stop_on_screen_off_explanation" />
         </LinearLayout>
 
-        <View style="@style/SheetRule" />
+        <LinearLayout style="@style/SettingsCard">
+            <TextView
+                style="@style/SheetText.Heading"
+                android:text="@string/notifications_section" />
 
-        <LinearLayout style="@style/Spread">
+            <TextView
+                style="@style/SheetText.Note"
+                android:text="@string/notification_visibility" />
 
-            <LinearLayout style="@style/MarginColumn">
+            <Switch
+                android:id="@+id/notification_action"
+                style="@style/SheetText.Toggle"
+                android:layout_marginTop="8dp"
+                android:text="@string/notification_action" />
 
-                <TextView
-                    style="@style/SheetText.MarginHeading"
-                    android:text="@string/rules_section" />
+            <TextView
+                style="@style/SheetText.Note"
+                android:text="@string/notification_action_explanation" />
 
-                <TextView
-                    style="@style/SheetText.Note"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/duration_explanation" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/notification_status"
+                style="@style/SheetText.Note"
+                android:layout_marginTop="16dp"
+                android:accessibilityLiveRegion="polite" />
 
-            <LinearLayout style="@style/MainColumn">
+            <Button
+                android:id="@+id/notification_permission"
+                style="@style/SheetText.Action"
+                android:text="@string/notification_permission" />
 
-                <TextView
-                    style="@style/SheetText"
-                    android:accessibilityHeading="true"
-                    android:fontVariationSettings="\'wght\' 600"
-                    android:text="@string/duration" />
-
-                <RadioGroup
-                    android:id="@+id/duration_value"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:divider="@drawable/sheet_rule"
-                    android:orientation="vertical"
-                    android:showDividers="beginning|middle|end" />
-
-                <Switch
-                    android:id="@+id/stop_on_screen_off"
-                    style="@style/SheetText.Toggle"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/stop_on_screen_off" />
-
-                <TextView
-                    style="@style/SheetText.Note"
-                    android:text="@string/stop_on_screen_off_explanation" />
-            </LinearLayout>
+            <Button
+                android:id="@+id/notification_settings"
+                style="@style/SheetText.Action"
+                android:text="@string/notification_settings" />
         </LinearLayout>
 
-        <View style="@style/SheetRule" />
+        <Button
+            android:id="@+id/privacy"
+            style="@style/SheetText.Action"
+            android:layout_marginTop="12dp"
+            android:text="@string/privacy" />
 
-        <LinearLayout style="@style/Spread">
-
-            <LinearLayout style="@style/MarginColumn">
-
-                <TextView
-                    style="@style/SheetText.MarginHeading"
-                    android:text="@string/notifications_section" />
-
-                <TextView
-                    style="@style/SheetText.Note"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/notification_visibility" />
-            </LinearLayout>
-
-            <LinearLayout style="@style/MainColumn">
-
-                <Switch
-                    android:id="@+id/notification_action"
-                    style="@style/SheetText.Toggle"
-                    android:text="@string/notification_action" />
-
-                <TextView
-                    style="@style/SheetText.Note"
-                    android:text="@string/notification_action_explanation" />
-
-                <View style="@style/SheetRule" android:layout_marginVertical="12dp" />
-
-                <TextView
-                    android:id="@+id/notification_status"
-                    style="@style/SheetText.Note"
-                    android:accessibilityLiveRegion="polite" />
-
-                <Button
-                    android:id="@+id/notification_permission"
-                    style="@style/SheetText.Action"
-                    android:text="@string/notification_permission" />
-
-                <Button
-                    android:id="@+id/notification_settings"
-                    style="@style/SheetText.Action"
-                    android:text="@string/notification_settings" />
-            </LinearLayout>
-        </LinearLayout>
+        <TextView
+            android:id="@+id/app_version"
+            style="@style/SheetText.Note"
+            android:gravity="center" />
     </LinearLayout>
 </ScrollView>

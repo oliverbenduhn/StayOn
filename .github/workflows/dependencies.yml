@@ -1,0 +1,17 @@
+name: Weekly dependency review
+"on":
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare pinned Android components with stable releases
+        run: python3 scripts/dependencies.py >> "$GITHUB_STEP_SUMMARY"
