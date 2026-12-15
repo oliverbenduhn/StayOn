@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_version">Version %1$s</string>
     <string name="app_name">StayOn</string>
     <string name="app_purpose">Your screen stays on. As long as you want.</string>
     <string name="session_label">StayOn session</string>

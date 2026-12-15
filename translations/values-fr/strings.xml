@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_version">Version %1$s</string>
     <string name="app_name">StayOn</string>
     <string name="app_purpose">Ton écran reste allumé aussi longtemps que tu le souhaites.</string>
     <string name="session_label">Session StayOn</string>

@@ -1,6 +1,5 @@
 package de.obxy.stayon
 
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import org.junit.Assert.assertEquals
@@ -24,11 +23,20 @@ class PrivacyTest {
     @Config(qualifiers = "en-rUS")
     fun englishNotice() = checkNotice("Privacy", "No internet permission")
 
+    @Test
+    fun settingsShowInstalledVersion() {
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val flags = android.content.pm.PackageManager.PackageInfoFlags.of(0)
+            val version = requireNotNull(activity.packageManager.getPackageInfo(activity.packageName, flags).versionName)
+            assertEquals("Version $version", activity.findViewById<TextView>(R.id.app_version).text.toString())
+        }
+    }
+
     private fun checkNotice(label: String, statement: String) {
         Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
             val activity = controller.get()
-            val sheet = activity.findViewById<ViewGroup>(R.id.settings_content).getChildAt(0) as ViewGroup
-            val button = sheet.getChildAt(sheet.childCount - 1) as Button
+            val button = activity.findViewById<Button>(R.id.privacy)
             assertEquals(label, button.text.toString())
             button.performClick()
             val dialog = requireNotNull(ShadowAlertDialog.getLatestAlertDialog())

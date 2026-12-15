@@ -70,6 +70,10 @@ class SettingsActivity : Activity() {
             window.setDecorFitsSystemWindows(false)
         }
         setContentView(R.layout.settings)
+        val version = packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0)).versionName
+        findViewById<TextView>(R.id.app_version).apply {
+            if (version == null) visibility = View.GONE else text = getString(R.string.app_version, version)
+        }
         offeringNotifications = savedInstanceState?.getBoolean("offering_notifications") == true
         showingTileSuccess = offeringNotifications
         findViewById<View>(R.id.settings_content).setOnApplyWindowInsetsListener { view, insets ->

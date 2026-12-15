@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_version">Versione %1$s</string>
     <string name="app_name">StayOn</string>
     <string name="app_purpose">Lo schermo resta acceso finché vuoi.</string>
     <string name="session_label">Sessione StayOn</string>
