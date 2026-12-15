@@ -27,7 +27,7 @@ Mit der Power-Taste kannst du den Bildschirm jederzeit ausschalten. **Beim Sperr
 
 ## Datenschutz und Berechtigungen
 
-StayOn arbeitet offline ohne Internetberechtigung, Konto, Werbung oder Tracking. Die Einstellungen bleiben auf deinem Gerät. Ein Vordergrunddienst und ein WakeLock halten den Bildschirm über App-Wechsel hinweg eingeschaltet. Das Display darf dimmen und kann mehr Strom verbrauchen. Benachrichtigungen sind freiwillig. Die [Datenschutzerklärung](docs/privacy/de.html) findest du auch unter **Datenschutz** am Ende der Einstellungsseite.
+StayOn arbeitet offline ohne Internetberechtigung, Konto, Werbung oder Tracking. Die Einstellungen bleiben auf deinem Gerät. Ein Vordergrunddienst und ein WakeLock halten den Bildschirm über App-Wechsel hinweg eingeschaltet. Längeres Wachhalten kann den Akkuverbrauch erhöhen. Benachrichtigungen sind freiwillig. Die [Datenschutzerklärung](docs/privacy/de.html) findest du auch unter **Datenschutz** am Ende der Einstellungsseite.
 
 ## Kompatibilität und Installation
 

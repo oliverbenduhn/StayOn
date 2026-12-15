@@ -95,7 +95,8 @@ class StayOnService : Service() {
                 startForeground(NOTIFICATION_ID, buildNotification())
             }
             foreground = true
-            wakeLock = power.newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK, "StayOn:Display").apply {
+            // A window flag would only keep our own activity bright.
+            wakeLock = power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "StayOn:Display").apply {
                 setReferenceCounted(false)
                 acquire()
             }

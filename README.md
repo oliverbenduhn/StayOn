@@ -27,7 +27,7 @@ The power button still turns the screen off. **Turn off when locked** ends the s
 
 ## Privacy and permissions
 
-StayOn works offline without internet permission, an account, ads or tracking. Settings stay on the device. A foreground service and wake lock keep the display on across apps. It may dim and use more battery. Notifications are optional. Read [Privacy](docs/privacy/index.html) or open **Privacy** at the bottom of the app.
+StayOn works offline without internet permission, an account, ads or tracking. Settings stay on the device. A foreground service and wake lock keep the display on across apps. Keeping it on can use more battery. Notifications are optional. Read [Privacy](docs/privacy/index.html) or open **Privacy** at the bottom of the app.
 
 ## Compatibility and installation
 

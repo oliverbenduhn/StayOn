@@ -48,6 +48,10 @@ session() {
         grep -Eq "SCREEN_[A-Z_]+[[:space:]]+'StayOn:Display'" <<<"$power" && held=yes
         grep -Eq 'Alarm\{[^}]* de\.obxy\.stayon\}' <<<"$alarms" && scheduled=yes
         if [[ $held == "$1" && $scheduled == "$1" ]]; then
+            if [[ $1 == yes ]] && ! grep -Eq "SCREEN_BRIGHT_WAKE_LOCK[[:space:]]+'StayOn:Display'" <<<"$power"; then
+                echo "FAIL StayOn did not hold a bright screen WakeLock" >&2
+                return 1
+            fi
             echo "PASS WakeLock and alarm present=$1"
             return
         fi
