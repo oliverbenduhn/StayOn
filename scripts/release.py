@@ -73,7 +73,8 @@ def build(commit, version, destination):
         shutil.copyfile(apk, destination / apk.name)
         shutil.copyfile(outputs / "mapping/release/mapping.txt", destination / "mapping.txt")
         (destination / (apk.name + ".sha256")).write_text(f"{metadata['sha256']}  {apk.name}\n")
-        metadata.update(commit=commit, buildTools=TOOLS.name, gradle=output("./gradlew", "--version"))
+        metadata.update(commit=commit, mappingSha256=sha256(destination / "mapping.txt"),
+                        buildTools=TOOLS.name, gradle=output("./gradlew", "--version"))
         (destination / "provenance.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
 

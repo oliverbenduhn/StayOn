@@ -16,6 +16,9 @@ class Workflow(unittest.TestCase):
     def test_pull_requests_cover_both_service_branches(self):
         self.assertEqual(self.plan("pull_request", "refs/pull/42/merge"), ("quick", [33, 37]))
 
+    def test_non_version_tags_do_not_trigger_release_checks(self):
+        self.assertEqual(self.plan("push", "refs/tags/variant-F"), ("quick", [33, 37]))
+
     def test_tag_covers_all_supported_majors_including_new_stable_images(self):
         packages = """
         platforms;android-37.2 | 2 | SDK
