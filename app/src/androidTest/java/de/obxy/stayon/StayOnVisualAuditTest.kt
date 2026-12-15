@@ -81,7 +81,7 @@ class StayOnVisualAuditTest {
                     setting("secure", "sysui_qs_tiles").split(",").contains("custom($component)")
                 }, TIMEOUT))
             }
-            toggleTile(component)
+            toggleTile(component, checked = false)
             openSettings()
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_state").text(context.getString(R.string.tile_active))), TIMEOUT))
             assertTrue(device.wait(Until.hasObject(By.res(app, "session_time_accessibility").desc(java.util.regex.Pattern.compile("(?i).*(?:14|15) minute.*"))), TIMEOUT))
@@ -92,7 +92,7 @@ class StayOnVisualAuditTest {
             assertTrue(device.hasObject(By.pkg("com.android.settings")))
             capture("other-app-awake")
 
-            toggleTile(component)
+            toggleTile(component, checked = true)
             assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings")), TIMEOUT))
             awaitDisplaySleep("Display blieb nach Sitzungsende über den System-Timeout hinaus an")
             openSettings()
@@ -143,8 +143,15 @@ class StayOnVisualAuditTest {
     private fun durationRow(label: String): UiObject2 =
         findSetting(device, app, durationOption(label), ceil(47.5 * context.resources.displayMetrics.density).toInt())
 
-    private fun toggleTile(component: String) {
-        device.executeShellCommand("cmd statusbar click-tile $component")
+    private fun toggleTile(component: String, checked: Boolean) {
+        val label = context.getString(R.string.tile_label)
+        openQuickSettings(device, label, component)
+        fun tileState(value: Boolean) =
+            By.pkg("com.android.systemui").checkable(true).checked(value).hasDescendant(By.text(label))
+        check(device.wait(Until.hasObject(tileState(checked)), TIMEOUT)) { "Tile was not ready for the tap" }
+        clickQuickSettingsTile(instrumentation.uiAutomation, label, checked)
+        check(device.wait(Until.hasObject(tileState(!checked)), TIMEOUT)) { "Tile did not reflect the session change" }
+        device.executeShellCommand("cmd statusbar collapse")
     }
 
     private fun endSession() {
